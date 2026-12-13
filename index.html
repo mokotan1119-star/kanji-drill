@@ -50,6 +50,8 @@ canvas.pad{display:block;margin:8px auto;background:#fff;border:3px solid #e8d9b
 .kana-box.sel{border-color:#ffb84d;box-shadow:0 0 0 3px rgba(255,184,77,.35)}
 .kana-box canvas{display:block;touch-action:none}
 .kana-hint{text-align:center;color:#8a7455;font-weight:700;font-size:14px}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .choice{font-size:26px;font-weight:800;padding:14px;border-radius:16px;border:3px solid #e8d9b8;background:#fff;cursor:pointer;font-family:inherit}
 .choice.right{background:#d8f3dc;border-color:#6fb87f}
 .choice.wrong{background:#ffe3e3;border-color:#e58a8a}
@@ -181,7 +183,24 @@ function rebuildGrade(){
   ALLK.forEach(function(k){ k.grade=GRADES[curG].grade; KMAP[k.k]=k; });
 }
 rebuildGrade();
-function pickEx(kd){ return (kd.ex && kd.ex.length) ? kd.ex[Math.floor(Math.random()*kd.ex.length)] : null; }
+function exTargetCount(kd, ex){ return ex.f.split(kd.k).length-1; }
+function exKanjiTotal(ex){ return (ex.f.match(/[一-鿿]/g)||[]).length; }
+function exCandidates(kd){
+  if(!kd.ex || !kd.ex.length) return [];
+  var good=kd.ex.filter(function(e){ return exTargetCount(kd,e)===1 && e.f.indexOf("・")<0; });
+  return good.length ? good : kd.ex;
+}
+function pickEx(kd){
+  var c=exCandidates(kd);
+  return c.length ? c[Math.floor(Math.random()*c.length)] : null;
+}
+function pickExRead(kd){
+  var c=exCandidates(kd);
+  if(!c.length) return null;
+  var best=Math.min.apply(null, c.map(exKanjiTotal));
+  var top=c.filter(function(e){ return exKanjiTotal(e)===best; });
+  return top[Math.floor(Math.random()*top.length)];
+}
 function sentReadHTML(kd, ex){ return ex.f.replace(kd.k, "<span style='color:#e03131;font-weight:900'>"+kd.k+"</span>"); }
 function kata2hira(s){ return s.replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0)-0x60); }); }
 function kdReadings(kd){
@@ -639,7 +658,7 @@ function startRead(ch, from, onDone){
   show("scr-read");
   var kd=KMAP[ch];
   el("read-prog").textContent="よみ れんしゅう";
-  var exr=pickEx(kd);
+  var exr=pickExRead(kd);
   var correctR = exr ? exr.r : kd.wr;
   if(exr){ el("read-k").innerHTML="<span style='font-size:26px;line-height:1.5'>"+sentReadHTML(kd,exr)+"</span>"; el("read-prompt").textContent="あかい かんじの よみを ひらがなで かこう"; }
   else { el("read-k").textContent=ch; el("read-prompt").textContent="この かんじの よみを ひらがなで かこう"; }
@@ -782,7 +801,7 @@ function runTestQ(){
   el("test-prog").textContent=(tc.i+1)+" / "+tc.qs.length+"もん";
   var body=el("test-body"); body.innerHTML="";
   if(q.type==="read"){
-    var ext=pickEx(kd);
+    var ext=pickExRead(kd);
     var correctT = ext ? ext.r : kd.wr;
     var h=document.createElement("div"); h.innerHTML= ext ? "<div class='prompt' style='font-size:26px;line-height:1.6'>"+sentReadHTML(kd,ext)+"</div><div class='prompt'>あかい かんじの よみは？</div>" : "<div class='bigk'>"+q.ch+"</div><div class='prompt'>この かんじの よみは？</div>";
     body.appendChild(h);
