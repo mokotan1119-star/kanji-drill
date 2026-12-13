@@ -45,6 +45,11 @@ canvas.pad{display:block;margin:8px auto;background:#fff;border:3px solid #e8d9b
 .model-small{font-family:"Klee One",serif;font-size:110px;background:#fff;border:3px solid #e8d9b8;border-radius:14px;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
 .bigk{font-family:"Klee One",serif;font-size:170px;text-align:center;line-height:1.2}
 .choices{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:12px auto}
+.kana-boxes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.kana-box{border:3px solid #e8d9b8;border-radius:14px;background:#fff;overflow:hidden;flex:none}
+.kana-box.sel{border-color:#ffb84d;box-shadow:0 0 0 3px rgba(255,184,77,.35)}
+.kana-box canvas{display:block;touch-action:none}
+.kana-hint{text-align:center;color:#8a7455;font-weight:700;font-size:14px}
 .choice{font-size:26px;font-weight:800;padding:14px;border-radius:16px;border:3px solid #e8d9b8;background:#fff;cursor:pointer;font-family:inherit}
 .choice.right{background:#d8f3dc;border-color:#6fb87f}
 .choice.wrong{background:#ffe3e3;border-color:#e58a8a}
@@ -536,6 +541,96 @@ function judgePractice(pad, stage){
   }else retry();
 }
 
+/* ===== ひらがな手書き（読み問題） ===== */
+var KANA_S = {"あ": 3, "い": 2, "う": 2, "え": 2, "お": 3, "か": 3, "き": 4, "く": 1, "け": 3, "こ": 2, "さ": 3, "し": 1, "す": 2, "せ": 3, "そ": 1, "た": 4, "ち": 2, "つ": 1, "て": 1, "と": 2, "な": 4, "に": 3, "ぬ": 2, "ね": 2, "の": 1, "は": 3, "ひ": 1, "ふ": 4, "へ": 1, "ほ": 4, "ま": 3, "み": 2, "む": 3, "め": 2, "も": 3, "や": 3, "ゆ": 2, "よ": 2, "ら": 2, "り": 2, "る": 1, "れ": 2, "ろ": 1, "わ": 2, "を": 3, "ん": 1, "が": 5, "ぎ": 6, "ぐ": 3, "げ": 5, "ご": 4, "ざ": 5, "じ": 3, "ず": 4, "ぜ": 5, "ぞ": 3, "だ": 6, "ぢ": 4, "づ": 3, "で": 3, "ど": 4, "ば": 5, "び": 3, "ぶ": 6, "べ": 3, "ぼ": 6, "ぱ": 4, "ぴ": 2, "ぷ": 5, "ぺ": 2, "ぽ": 5};
+function KanaPad(canvas, size, onEnd){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=size*dpr; canvas.height=size*dpr;
+  canvas.style.width=size+"px"; canvas.style.height=size+"px";
+  var ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#333"; ctx.lineWidth=Math.max(4,size*0.045);
+  var strokes=[], cur=null, drawing=false;
+  function pos(e){ var r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  function redraw(){
+    ctx.clearRect(0,0,size,size);
+    ctx.strokeStyle="#f3e7cf"; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+    ctx.beginPath(); ctx.moveTo(size/2,4); ctx.lineTo(size/2,size-4); ctx.moveTo(4,size/2); ctx.lineTo(size-4,size/2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle="#333"; ctx.lineWidth=Math.max(4,size*0.045);
+    strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
+    if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
+  }
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); try{canvas.setPointerCapture(e.pointerId);}catch(err){} drawing=true; cur=[pos(e)]; redraw(); });
+  canvas.addEventListener("pointermove", function(e){ if(!drawing) return; e.preventDefault(); cur.push(pos(e)); redraw(); });
+  function end(){ if(!drawing) return; drawing=false; if(cur && cur.length>1){ strokes.push(cur); if(onEnd) onEnd(); } cur=null; redraw(); }
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  redraw();
+  return { strokes:function(){ return strokes; }, count:function(){ return strokes.length; },
+    clear:function(){ strokes=[]; cur=null; redraw(); }, undo:function(){ strokes.pop(); redraw(); }, size:size };
+}
+function scoreKana(ch, strokes, padSize){
+  if(!strokes.length) return {verdict:"ng", cover:0, extra:1, empty:true};
+  var model=gridOf(function(x,N){ drawGlyph(x,ch,N,"#000"); });
+  var G=model.length;
+  var dil=model.map(function(row,y){ return row.map(function(v,x){
+    if(v) return true;
+    for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var yy=y+dy,xx=x+dx; if(yy>=0&&yy<G&&xx>=0&&xx<G&&model[yy][xx]) return true; }
+    return false;
+  });});
+  var user=gridOf(function(x,N){
+    x.strokeStyle="#000"; x.lineCap="round"; x.lineJoin="round"; x.lineWidth=Math.max(5,N*0.035);
+    var sc=N/padSize;
+    strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p,i){ if(i===0)x.moveTo(p.x*sc,p.y*sc); else x.lineTo(p.x*sc,p.y*sc); }); x.stroke(); });
+  });
+  var mTotal=0,mHit=0,uTotal=0,uExtra=0;
+  for(var y=0;y<G;y++) for(var x=0;x<G;x++){
+    if(model[y][x]){ mTotal++; if(user[y][x]) mHit++; }
+    if(user[y][x]){ uTotal++; if(!dil[y][x]) uExtra++; }
+  }
+  var cover=mTotal? mHit/mTotal : 0;
+  var extra=uTotal? uExtra/uTotal : 1;
+  var sdiff = KANA_S[ch]!==undefined ? Math.abs(strokes.length-KANA_S[ch]) : 0;
+  var verdict;
+  if(cover>=0.36 && extra<=0.62) verdict = sdiff>=3 ? "ambig" : "ok";
+  else if(cover>=0.22 && extra<=0.75) verdict="ambig";
+  else verdict="ng";
+  return {verdict:verdict, cover:cover, extra:extra, sdiff:sdiff};
+}
+function judgeKanaWord(reading, pads){
+  var chars=String(reading).split("");
+  var per=chars.map(function(ch,i){ return scoreKana(ch, pads[i].strokes(), pads[i].size); });
+  var verdict="ok";
+  per.forEach(function(r){ if(r.verdict==="ng") verdict="ng"; else if(r.verdict==="ambig" && verdict==="ok") verdict="ambig"; });
+  return {verdict:verdict, per:per};
+}
+function buildKanaBoxes(container, reading){
+  container.innerHTML="";
+  var chars=String(reading).split("");
+  var n=chars.length;
+  var avail=Math.min(window.innerWidth||360, 560)-32;
+  var size=Math.max(52, Math.min(118, Math.floor((avail-(n-1)*8)/n)));
+  var wrap=document.createElement("div"); wrap.className="kana-boxes";
+  var pads=[], sel=0;
+  function select(i){ sel=i; wrap.querySelectorAll(".kana-box").forEach(function(b,j){ b.classList.toggle("sel", j===sel); }); }
+  chars.forEach(function(ch,i){
+    var box=document.createElement("div"); box.className="kana-box"+(i===0?" sel":"");
+    var cv=document.createElement("canvas");
+    box.appendChild(cv); wrap.appendChild(box);
+    var pad=KanaPad(cv, size, function(){
+      if(sel===i && i+1<n && pads[i+1].count()===0) select(i+1);
+    });
+    pads.push(pad);
+    box.addEventListener("pointerdown", function(){ select(i); });
+  });
+  container.appendChild(wrap);
+  var hint=document.createElement("div"); hint.className="kana-hint";
+  hint.textContent="よみを ひらがなで 1字ずつ かこう（小さい「ゃ・ゅ・ょ・っ」は 小さくね）";
+  container.appendChild(hint);
+  return { pads:pads, size:size,
+    clearSel:function(){ pads[sel].clear(); },
+    undoSel:function(){ pads[sel].undo(); } };
+}
+
 /* ===== 読み練習 ===== */
 var readCtx=null;
 function startRead(ch, from, onDone){
@@ -545,33 +640,46 @@ function startRead(ch, from, onDone){
   el("read-prog").textContent="よみ れんしゅう";
   var exr=pickEx(kd);
   var correctR = exr ? exr.r : kd.wr;
-  if(exr){ el("read-k").innerHTML="<span style='font-size:26px;line-height:1.5'>"+sentReadHTML(kd,exr)+"</span>"; el("read-prompt").textContent="あかい かんじの よみは どれかな？"; }
-  else { el("read-k").textContent=ch; el("read-prompt").textContent="この かんじの よみは どれかな？"; }
+  if(exr){ el("read-k").innerHTML="<span style='font-size:26px;line-height:1.5'>"+sentReadHTML(kd,exr)+"</span>"; el("read-prompt").textContent="あかい かんじの よみを ひらがなで かこう"; }
+  else { el("read-k").textContent=ch; el("read-prompt").textContent="この かんじの よみを ひらがなで かこう"; }
   el("read-msg").textContent="";
   el("read-back").onclick=function(){ if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(false); } else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome(); };
-  var opts=readChoices(kd, correctR, exr);
   var box=el("read-choices"); box.innerHTML="";
-  el("read-btns").innerHTML="";
-  opts.forEach(function(o){
-    var b=document.createElement("button"); b.className="choice"; b.textContent=o;
-    b.onclick=function(){
-      var st=ks(ch);
-      if(o===correctR){
-        b.classList.add("right");
-        st.rm=Math.min(4, st.rm+1); srsCorrect(ch); save();
-        el("read-msg").textContent="💮 せいかい！ 「"+correctR+"」 "+kd.e;
-        el("read-btns").appendChild(mkBtn("おわり", function(){
-          if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(true); }
-          else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome();
-        }));
-      }else{
-        b.classList.add("wrong"); b.disabled=true;
-        srsWrong(ch); save();
-        el("read-msg").textContent="ちがうよ。もういちど えらんでみよう。";
-      }
-    };
-    box.appendChild(b);
-  });
+  var btns=el("read-btns"); btns.innerHTML="";
+  var kb=buildKanaBoxes(box, correctR);
+  var judged=false;
+  function finishOk(){
+    var st=ks(ch); st.rm=Math.min(4, st.rm+1); srsCorrect(ch); save();
+    el("read-msg").textContent="💮 せいかい！ 「"+correctR+"」 "+kd.e;
+    btns.innerHTML="";
+    btns.appendChild(mkBtn("おわり", function(){
+      if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(true); }
+      else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome();
+    }));
+  }
+  function finishNg(){
+    srsWrong(ch); save();
+    el("read-msg").innerHTML="🌱 せいかいは 「<span style='font-family:Klee One,serif;font-size:26px'>"+correctR+"</span>」 だよ。おてほんを みて かいてみよう。";
+    btns.innerHTML="";
+    btns.appendChild(mkBtn("もういちど かく", function(){ startRead(ch, from, onDone); }));
+    btns.appendChild(mkBtn("おわり", function(){
+      if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(false); }
+      else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome();
+    }, "gray"));
+  }
+  btns.appendChild(mkBtn("けす", function(){ kb.clearSel(); }, "gray"));
+  btns.appendChild(mkBtn("もどす", function(){ kb.undoSel(); }, "gray"));
+  btns.appendChild(mkBtn("できた！", function(){
+    if(judged) return; judged=true;
+    var res=judgeKanaWord(correctR, kb.pads);
+    if(res.verdict==="ok") finishOk();
+    else if(res.verdict==="ambig"){
+      el("read-msg").innerHTML="おてほん「<span style='font-family:Klee One,serif;font-size:26px'>"+correctR+"</span>」と みくらべてみよう。あっていたかな？";
+      btns.innerHTML="";
+      btns.appendChild(mkBtn("あってた！", finishOk, "green"));
+      btns.appendChild(mkBtn("まちがえた", finishNg, "pink"));
+    }else finishNg();
+  }, "green"));
 }
 /* ===== きょうのミッション ===== */
 function rollDrop(){
@@ -675,18 +783,26 @@ function runTestQ(){
     var correctT = ext ? ext.r : kd.wr;
     var h=document.createElement("div"); h.innerHTML= ext ? "<div class='prompt' style='font-size:26px;line-height:1.6'>"+sentReadHTML(kd,ext)+"</div><div class='prompt'>あかい かんじの よみは？</div>" : "<div class='bigk'>"+q.ch+"</div><div class='prompt'>この かんじの よみは？</div>";
     body.appendChild(h);
-    var box=document.createElement("div"); box.className="choices";
-    readChoices(kd, correctT, ext).forEach(function(o){
-      var b=document.createElement("button"); b.className="choice"; b.textContent=o;
-      b.onclick=function(){
-        var ok=(o===correctT);
-        tc.results.push({ch:q.ch, type:"read", ok:ok, pending:false});
-        if(ok){ var st=ks(q.ch); st.rm=4; srsCorrect(q.ch); } else srsWrong(q.ch);
-        save(); tc.i++; runTestQ();
-      };
-      box.appendChild(b);
-    });
+    var box=document.createElement("div");
+    var kb=buildKanaBoxes(box, correctT);
     body.appendChild(box);
+    var row=document.createElement("div"); row.className="row";
+    row.appendChild(mkBtn("けす", function(){ kb.clearSel(); }, "gray"));
+    row.appendChild(mkBtn("もどす", function(){ kb.undoSel(); }, "gray"));
+    row.appendChild(mkBtn("できた！", function(){
+      var res=judgeKanaWord(correctT, kb.pads);
+      if(res.verdict==="ok"){
+        tc.results.push({ch:q.ch, type:"read", ok:true, pending:false});
+        var st=ks(q.ch); st.rm=4; srsCorrect(q.ch);
+      }else if(res.verdict==="ambig"){
+        tc.results.push({ch:q.ch, type:"read", ok:null, pending:true, reading:correctT, kanaStrokes:kb.pads.map(function(p){ return p.strokes(); }), kanaSize:kb.size});
+      }else{
+        tc.results.push({ch:q.ch, type:"read", ok:false, pending:false});
+        srsWrong(q.ch);
+      }
+      save(); tc.i++; runTestQ();
+    }, "green"));
+    body.appendChild(row);
   }else{
     var h2=document.createElement("div");
     var exw=pickEx(kd);
@@ -734,17 +850,35 @@ function testResult(){
     pend.forEach(function(r){
       var card=document.createElement("div"); card.className="card";
       var cmp=document.createElement("div"); cmp.className="compare";
-      cmp.innerHTML="<div class='box'><div class='cap'>おてほん</div><div class='glyph'>"+r.ch+"</div></div>";
-      var ub=document.createElement("div"); ub.className="box"; ub.innerHTML="<div class='cap'>書いた字</div>";
-      var cv=document.createElement("canvas"); var sz=150; var dpr=Math.min(window.devicePixelRatio||1,2);
-      cv.width=sz*dpr; cv.height=sz*dpr; cv.style.width=sz+"px"; cv.style.height=sz+"px";
-      var cx=cv.getContext("2d"); cx.scale(dpr,dpr); cx.strokeStyle="#333"; cx.lineCap="round"; cx.lineJoin="round"; cx.lineWidth=5;
-      var s2=sz/r.padSize;
-      r.strokes.forEach(function(s){ cx.beginPath(); s.forEach(function(p,i){ if(i===0)cx.moveTo(p.x*s2,p.y*s2); else cx.lineTo(p.x*s2,p.y*s2); }); cx.stroke(); });
-      ub.appendChild(cv); cmp.appendChild(ub); card.appendChild(cmp);
+      if(r.type==="read"){
+        cmp.innerHTML="<div class='box'><div class='cap'>おてほん（"+r.ch+"の よみ）</div><div class='glyph' style='font-size:40px'>"+r.reading+"</div></div>";
+        var ub2=document.createElement("div"); ub2.className="box"; ub2.innerHTML="<div class='cap'>書いた字</div>";
+        var rowK=document.createElement("div"); rowK.style.display="flex"; rowK.style.gap="4px"; rowK.style.justifyContent="center"; rowK.style.flexWrap="wrap";
+        r.kanaStrokes.forEach(function(strokesK){
+          var cvk=document.createElement("canvas"); var szk=64; var dprk=Math.min(window.devicePixelRatio||1,2);
+          cvk.width=szk*dprk; cvk.height=szk*dprk; cvk.style.width=szk+"px"; cvk.style.height=szk+"px"; cvk.style.border="1px solid #e8d9b8"; cvk.style.borderRadius="8px";
+          var cxk=cvk.getContext("2d"); cxk.scale(dprk,dprk); cxk.strokeStyle="#333"; cxk.lineCap="round"; cxk.lineJoin="round"; cxk.lineWidth=3;
+          var s2k=szk/r.kanaSize;
+          strokesK.forEach(function(s){ cxk.beginPath(); s.forEach(function(p,i){ if(i===0)cxk.moveTo(p.x*s2k,p.y*s2k); else cxk.lineTo(p.x*s2k,p.y*s2k); }); cxk.stroke(); });
+          rowK.appendChild(cvk);
+        });
+        ub2.appendChild(rowK); cmp.appendChild(ub2); card.appendChild(cmp);
+      }else{
+        cmp.innerHTML="<div class='box'><div class='cap'>おてほん</div><div class='glyph'>"+r.ch+"</div></div>";
+        var ub=document.createElement("div"); ub.className="box"; ub.innerHTML="<div class='cap'>書いた字</div>";
+        var cv=document.createElement("canvas"); var sz=150; var dpr=Math.min(window.devicePixelRatio||1,2);
+        cv.width=sz*dpr; cv.height=sz*dpr; cv.style.width=sz+"px"; cv.style.height=sz+"px";
+        var cx=cv.getContext("2d"); cx.scale(dpr,dpr); cx.strokeStyle="#333"; cx.lineCap="round"; cx.lineJoin="round"; cx.lineWidth=5;
+        var s2=sz/r.padSize;
+        r.strokes.forEach(function(s){ cx.beginPath(); s.forEach(function(p,i){ if(i===0)cx.moveTo(p.x*s2,p.y*s2); else cx.lineTo(p.x*s2,p.y*s2); }); cx.stroke(); });
+        ub.appendChild(cv); cmp.appendChild(ub); card.appendChild(cmp);
+      }
       var row=document.createElement("div"); row.className="row";
       row.appendChild(mkBtn("○ かけている", function(){
-        r.ok=true; r.pending=false; var st=ks(r.ch); st.ws=3; st.wm=4; srsCorrect(r.ch); gainCard(r.ch); save(); testResult();
+        r.ok=true; r.pending=false; var st=ks(r.ch);
+        if(r.type==="read"){ st.rm=4; srsCorrect(r.ch); }
+        else { st.ws=3; st.wm=4; srsCorrect(r.ch); gainCard(r.ch); }
+        save(); testResult();
       }, "green"));
       row.appendChild(mkBtn("× もうすこし", function(){
         r.ok=false; r.pending=false; srsWrong(r.ch); save(); testResult();
