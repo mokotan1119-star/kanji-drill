@@ -751,24 +751,35 @@ function scoreKana(ch, strokes, padSize){
     for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var yy=y+dy,xx=x+dx; if(yy>=0&&yy<G&&xx>=0&&xx<G&&model[yy][xx]) return true; }
     return false;
   });});
+  /* 子どもの字の位置・大きさのずれを吸収：ユーザーインクの外接矩形をお手本インクの外接矩形へ寄せる */
+  var mMinX=G,mMaxX=-1,mMinY=G,mMaxY=-1;
+  model.forEach(function(row,y){ row.forEach(function(v,x){ if(v){ if(x<mMinX)mMinX=x; if(x>mMaxX)mMaxX=x; if(y<mMinY)mMinY=y; if(y>mMaxY)mMaxY=y; } }); });
+  var uMinX=1e9,uMaxX=-1e9,uMinY=1e9,uMaxY=-1e9;
+  strokes.forEach(function(s){ s.forEach(function(p){ if(p.x<uMinX)uMinX=p.x; if(p.x>uMaxX)uMaxX=p.x; if(p.y<uMinY)uMinY=p.y; if(p.y>uMaxY)uMaxY=p.y; }); });
   var user=gridOf(function(x,N){
     x.strokeStyle="#000"; x.lineCap="round"; x.lineJoin="round"; x.lineWidth=Math.max(5,N*0.035);
-    var sc=N/padSize;
-    strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p,i){ if(i===0)x.moveTo(p.x*sc,p.y*sc); else x.lineTo(p.x*sc,p.y*sc); }); x.stroke(); });
+    var mw=(mMaxX-mMinX+1)/G*N, mh=(mMaxY-mMinY+1)/G*N;
+    var uw=Math.max(uMaxX-uMinX,1), uh=Math.max(uMaxY-uMinY,1);
+    var sc=Math.min(mw/uw, mh/uh); if(sc>2.2) sc=2.2; if(sc<0.45) sc=0.45;
+    var mcx=(mMinX+mMaxX+1)/2/G*N, mcy=(mMinY+mMaxY+1)/2/G*N;
+    var ucx=(uMinX+uMaxX)/2, ucy=(uMinY+uMaxY)/2;
+    strokes.forEach(function(s){
+      x.beginPath();
+      s.forEach(function(p,i){ var px=mcx+(p.x-ucx)*sc, py=mcy+(p.y-ucy)*sc; if(i===0)x.moveTo(px,py); else x.lineTo(px,py); });
+      x.stroke();
+    });
   });
-  var mTotal=0,mHit=0,uTotal=0,uExtra=0;
-  for(var y=0;y<G;y++) for(var x=0;x<G;x++){
-    if(model[y][x]){ mTotal++; if(user[y][x]) mHit++; }
-    if(user[y][x]){ uTotal++; if(!dil[y][x]) uExtra++; }
+  var mTot=0,uTot=0,hit=0,extra=0;
+  for(var y=0;y<G;y++) for(var xx=0;xx<G;xx++){
+    if(model[y][xx]) mTot++;
+    if(user[y][xx]){ uTot++; if(dil[y][xx]) hit++; else extra++; }
   }
-  var cover=mTotal? mHit/mTotal : 0;
-  var extra=uTotal? uExtra/uTotal : 1;
-  var sdiff = KANA_S[ch]!==undefined ? Math.abs(strokes.length-KANA_S[ch]) : 0;
-  var verdict;
-  if(cover>=0.36 && extra<=0.62) verdict = sdiff>=3 ? "ambig" : "ok";
-  else if(cover>=0.22 && extra<=0.75) verdict="ambig";
-  else verdict="ng";
-  return {verdict:verdict, cover:cover, extra:extra, sdiff:sdiff};
+  var cover=mTot?hit/mTot:0, ex=uTot?extra/uTot:1;
+  var need=KANA_S[ch]||0, diff=Math.abs(strokes.length-need);
+  var verdict="ng";
+  if(cover>=0.30 && ex<=0.62) verdict = diff>=3 ? "ambig" : "ok";
+  else if(cover>=0.18) verdict="ambig";
+  return {verdict:verdict, cover:cover, extra:ex};
 }
 function judgeKanaWord(reading, pads){
   var chars=String(reading).split("");
