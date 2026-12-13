@@ -409,7 +409,7 @@ function dotPosRaw(kd, i, size){
   var mx=mx0+fx*mw, my=my0+fy*mh;
   var dx=st[2]*(mw/kbw), dy=st[3]*(mh/kbh);
   var dn=Math.hypot(dx,dy); if(dn===0) return P; dx/=dn; dy/=dn;
-  var R=42, PERP=24, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
+  var R=56, PERP=24, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
   function inkAt(px,py){ px=Math.round(px); py=Math.round(py); if(px<0||py<0||px>=N||py>=N) return 0; return mask[py*N+px]; }
   var xLo=Math.max(0,Math.floor(mx-R)), xHi=Math.min(N-1,Math.ceil(mx+R));
   var yLo=Math.max(0,Math.floor(my-R)), yHi=Math.min(N-1,Math.ceil(my+R));
@@ -422,37 +422,32 @@ function dotPosRaw(kd, i, size){
     if(perp>PERP) continue;
     var dist=Math.hypot(vx,vy);
     if(inkAt(xx+dx*8, yy+dy*8)){
-      var score=Math.abs(proj)+perp*2+dist*0.5;
+      var score=Math.abs(proj)+perp*2+dist*0.5+Math.max(0,proj)*2;
       if(score<fbScore){ fbScore=score; fb={x:xx,y:yy}; }
     }
-    var isTip = inkAt(xx+dx*5, yy+dy*5) && !inkAt(xx-dx*4, yy-dy*4);
+    var isTip = inkAt(xx+dx*5, yy+dy*5) && !inkAt(xx-dx*4, yy-dy*4) && !inkAt(xx-dx*8, yy-dy*8)
+      && !inkAt(xx+(-dy)*4-dx*4, yy+dx*4-dy*4) && !inkAt(xx-(-dy)*4-dx*4, yy-dx*4-dy*4);
     if(isTip){
       var run=0;
       for(var s2=1;s2<=60;s2++){ if(inkAt(xx+dx*s2, yy+dy*s2)) run=s2; else if(s2-run>3) break; }
       if(run>=8){
-        var tscore=run*1.5-proj-perp*3-dist*2;
+        var tscore=-dist*3-perp*2+Math.min(run,30)*0.3;
         if(tscore>bestProj){ bestProj=tscore; best={x:xx,y:yy}; }
       }
     }
   }
   if(!best) best=fb;
   if(!best) return P;
-  var tx=best.x+dx*6, ty=best.y+dy*6;
+  var tx=best.x+dx*3, ty=best.y+dy*3;
   var px2=-dy, py2=dx;
-  var runs=[], curS=null;
-  for(var s=-40;s<=40;s++){
-    if(inkAt(tx+px2*s, ty+py2*s)){ if(curS===null) curS=s; }
-    else if(curS!==null){ runs.push([curS,s-1]); curS=null; }
-  }
-  if(curS!==null) runs.push([curS,40]);
-  if(runs.length){
-    var run=runs[0], bd=1e9;
-    runs.forEach(function(rn){ var d = (0<rn[0]) ? rn[0] : (0>rn[1] ? -rn[1] : 0); if(d<bd){ bd=d; run=rn; } });
-    var sc;
-    if(run[1]-run[0]<=34) sc=(run[0]+run[1])/2;
-    else sc = (0-run[0] < run[1]-0) ? run[0]+10 : run[1]-10;
-    tx+=px2*sc; ty+=py2*sc;
-  }
+  var eA=null, eB=null;
+  for(var s=-1;s>=-26;s--){ if(!inkAt(tx+px2*s, ty+py2*s)){ eA=s+1; break; } }
+  for(var s2=1;s2<=26;s2++){ if(!inkAt(tx+px2*s2, ty+py2*s2)){ eB=s2-1; break; } }
+  var sc=0;
+  if(eA!==null && eB!==null) sc=(eA+eB)/2;
+  else if(eA!==null) sc=eA+10;
+  else if(eB!==null) sc=eB-10;
+  tx+=px2*sc; ty+=py2*sc;
   return {x:L.inkBox.x+(tx-mx0)/mw*L.inkBox.w, y:L.inkBox.y+(ty-my0)/mh*L.inkBox.h};
 }
 function drawDots(ctx, ch, size, done){
