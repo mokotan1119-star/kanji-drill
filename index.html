@@ -617,7 +617,8 @@ function buildKanaBoxes(container, reading){
     var cv=document.createElement("canvas");
     box.appendChild(cv); wrap.appendChild(box);
     var pad=KanaPad(cv, size, function(){
-      if(sel===i && i+1<n && pads[i+1].count()===0) select(i+1);
+      var need=KANA_S[ch]||1;
+      if(sel===i && i+1<n && pads[i].count()>=need && pads[i+1].count()===0) select(i+1);
     });
     pads.push(pad);
     box.addEventListener("pointerdown", function(){ select(i); });
@@ -670,7 +671,9 @@ function startRead(ch, from, onDone){
   btns.appendChild(mkBtn("けす", function(){ kb.clearSel(); }, "gray"));
   btns.appendChild(mkBtn("もどす", function(){ kb.undoSel(); }, "gray"));
   btns.appendChild(mkBtn("できた！", function(){
-    if(judged) return; judged=true;
+    if(judged) return;
+    if(kb.pads.some(function(p){ return p.count()===0; })){ el("read-msg").textContent="まだ かいていない マスが あるよ。ぜんぶ かいてから おしてね。"; return; }
+    judged=true;
     var res=judgeKanaWord(correctR, kb.pads);
     if(res.verdict==="ok") finishOk();
     else if(res.verdict==="ambig"){
