@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>かんじドリル（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#fdf6e9;color:#4a3b2a;font-family:"M PLUS Rounded 1c",sans-serif}
+body{max-width:900px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:30px;margin:10px 0 4px;text-align:center}
+.sub{text-align:center;color:#8a7455;margin:0 0 14px;font-size:15px}
+.screen{display:none}
+.screen.on{display:block}
+.btn{display:inline-block;border:none;border-radius:16px;background:#ffb84d;color:#5b3a00;font-family:inherit;font-weight:800;font-size:20px;padding:14px 22px;margin:6px;cursor:pointer;box-shadow:0 3px 0 #e09a2b}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #e09a2b}
+.btn.blue{background:#7ec8e3;box-shadow:0 3px 0 #4ea3c4;color:#08384d}
+.btn.pink{background:#ffb3c7;box-shadow:0 3px 0 #e58aa5;color:#5c1030}
+.btn.green{background:#a8ddb5;box-shadow:0 3px 0 #6fb87f;color:#123d1e}
+.btn.gray{background:#e8e0d0;box-shadow:0 3px 0 #c9bda3;color:#5b4d33}
+.btn.small{font-size:16px;padding:9px 14px;border-radius:12px}
+.btn:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+.card{background:#fff;border-radius:18px;padding:14px 16px;margin:10px 0;box-shadow:0 2px 8px rgba(120,90,40,.12)}
+.unit-card{cursor:pointer}
+.unit-card h3{margin:2px 0 6px;font-size:21px}
+.bar{height:14px;background:#f0e4cc;border-radius:8px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ffb84d,#ff8a5c);border-radius:8px}
+.grade-tabs{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.grade-tab{border-radius:14px;padding:10px 18px;font-weight:800;font-size:18px;background:#fff;border:3px solid #e8d9b8;cursor:pointer}
+.grade-tab.on{border-color:#ffb84d;background:#fff3d9}
+.grade-tab.off{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}
+.kcell{background:#fff;border-radius:16px;padding:10px 4px 8px;text-align:center;cursor:pointer;box-shadow:0 2px 6px rgba(120,90,40,.12);border:3px solid transparent}
+.kcell .kj{font-family:"Klee One",serif;font-size:52px;line-height:1.15}
+.kcell .rd{font-size:13px;color:#8a7455}
+.badges{font-size:15px;letter-spacing:1px}
+canvas.pad{display:block;margin:8px auto;background:#fff;border:3px solid #e8d9b8;border-radius:14px;touch-action:none}
+.msg{min-height:34px;text-align:center;font-size:21px;font-weight:800;margin:8px 4px}
+.prompt{text-align:center;font-size:24px;font-weight:800;margin:10px 0 2px}
+.prompt .emo{font-size:44px}
+.modelbox{display:flex;gap:12px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.model-small{font-family:"Klee One",serif;font-size:110px;background:#fff;border:3px solid #e8d9b8;border-radius:14px;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+.bigk{font-family:"Klee One",serif;font-size:170px;text-align:center;line-height:1.2}
+.choices{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:12px auto}
+.choice{font-size:26px;font-weight:800;padding:14px;border-radius:16px;border:3px solid #e8d9b8;background:#fff;cursor:pointer;font-family:inherit}
+.choice.right{background:#d8f3dc;border-color:#6fb87f}
+.choice.wrong{background:#ffe3e3;border-color:#e58a8a}
+.result-emoji{font-size:90px;text-align:center;margin:6px 0}
+.advice{text-align:center;font-size:20px;font-weight:700;margin:6px 0}
+.compare{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.compare .box{background:#fff;border:3px solid #e8d9b8;border-radius:14px;padding:8px;text-align:center}
+.compare .box .cap{font-size:14px;color:#8a7455;font-weight:700}
+.compare .glyph{font-family:"Klee One",serif;font-size:120px;line-height:1.2;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid #eee0c4;padding:6px 4px;text-align:left}
+textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid #e8d9b8;font-size:13px;padding:8px}
+.chk{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:9px 6px;cursor:pointer}
+.chk input{width:26px;height:26px}
+.prog{text-align:center;color:#8a7455;font-weight:700;margin:4px 0}
+.warn{background:#fff3cd;border:2px solid #f0c94d;border-radius:12px;padding:10px 12px;font-weight:700;margin:8px 0}
+.itemcell{background:#fff;border-radius:16px;padding:12px 4px;text-align:center;box-shadow:0 2px 6px rgba(120,90,40,.12)}
+.itemcell .ie{font-size:44px}
+.itemcell .in{font-size:14px;font-weight:800;margin-top:2px}
+.itemcell .ir{color:#e09a2b;font-size:14px}
+.kcard{background:linear-gradient(160deg,#fff8e6,#ffe9c9);border:3px solid #f0c94d;border-radius:16px;padding:10px 4px;text-align:center}
+.kcard .kj{font-family:"Klee One",serif;font-size:56px;line-height:1.15}
+.kcard.locked{background:#f3ecdc;border-color:#ddd0b2;color:#b3a27d}
+.drop-pop{text-align:center;font-size:24px;font-weight:800;margin:14px 0;animation:pop .4s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.shake{animation:shk .3s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.tsum{text-align:center;font-weight:800;font-size:17px;color:#7a5c2e;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>🈳 かんじドリル</h1>
+<p class="sub">試作版 — まいにち すこしずつ つみあげよう</p>
+
+<div id="scr-home" class="screen">
+  <div class="tsum" id="tsum"></div>
+  <div class="grade-tabs" id="grade-tabs"></div>
+  <div class="row">
+    <button class="btn pink" id="btn-mission">🎯 きょうのミッション</button>
+    <button class="btn blue" id="btn-test">📝 テスト</button>
+    <button class="btn green" id="btn-cards">🃏 カードずかん</button>
+  </div>
+  <div id="unit-list"></div>
+  <div class="row" style="margin-top:18px">
+    <button class="btn gray small" id="btn-parent">おうちの人へ（ながおし）</button>
+  </div>
+</div>
+
+<div id="scr-unit" class="screen">
+  <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><h2 id="unit-title" style="margin:4px 0"></h2><span></span></div>
+  <p class="sub">かんじを タップして れんしゅうしよう。📖は よみ、✏️は かきの すすみぐあいだよ。</p>
+  <div class="grid" id="unit-grid"></div>
+</div>
+
+<div id="scr-learn" class="screen">
+  <div class="topbar"><button class="btn gray small" id="learn-back">← もどる</button><div class="prog" id="learn-prog"></div><span></span></div>
+  <div class="prompt" id="learn-prompt"></div>
+  <div class="modelbox" id="learn-model"></div>
+  <canvas class="pad" id="learn-pad"></canvas>
+  <div class="msg" id="learn-msg"></div>
+  <div class="row" id="learn-btns"></div>
+</div>
+
+<div id="scr-read" class="screen">
+  <div class="topbar"><button class="btn gray small" id="read-back">← もどる</button><div class="prog" id="read-prog"></div><span></span></div>
+  <div class="bigk" id="read-k"></div>
+  <div class="prompt" id="read-prompt">この かんじの よみは どれかな？</div>
+  <div class="choices" id="read-choices"></div>
+  <div class="msg" id="read-msg"></div>
+  <div class="row" id="read-btns"></div>
+</div>
+
+<div id="scr-mission" class="screen">
+  <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><div class="prog" id="mission-prog"></div><span></span></div>
+  <div id="mission-body"></div>
+</div>
+
+<div id="scr-test-setup" class="screen">
+  <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><h2 style="margin:4px 0">テストの はんい</h2><span></span></div>
+  <p class="sub">テストに いれる たんげんを えらんでね（50もん形式）</p>
+  <div class="card" id="test-units"></div>
+  <div class="row"><button class="btn blue" id="btn-test-start">テスト スタート</button></div>
+</div>
+
+<div id="scr-test" class="screen">
+  <div class="topbar"><button class="btn gray small" id="test-quit">やめる</button><div class="prog" id="test-prog"></div><span></span></div>
+  <div id="test-body"></div>
+</div>
+
+<div id="scr-test-result" class="screen">
+  <h2 style="text-align:center">テストの けっか</h2>
+  <div class="result-emoji" id="tr-emoji"></div>
+  <div class="prompt" id="tr-score"></div>
+  <div id="tr-body"></div>
+  <div class="row">
+    <button class="btn pink" id="btn-retest">まちがいだけ もういちど</button>
+    <button class="btn" data-home>ホームへ</button>
+  </div>
+</div>
+
+<div id="scr-cards" class="screen">
+  <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><h2 style="margin:4px 0">カードずかん</h2><span></span></div>
+  <div class="grade-tabs">
+    <div class="grade-tab on" id="tab-kanji">かんじカード</div>
+    <div class="grade-tab" id="tab-item">アイテム</div>
+  </div>
+  <div class="tsum" id="cards-sum"></div>
+  <div class="grid" id="cards-grid"></div>
+</div>
+
+<div id="scr-parent" class="screen">
+  <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><h2 style="margin:4px 0">おうちの人へ</h2><span></span></div>
+  <div id="parent-body"></div>
+</div>
+
+<script>
+"use strict";
+/* ===== データ（学年追加に備えた構造） ===== */
+var GRADE1_DATA = {"units": [{"name": "かずの かんじ", "chars": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]}, {"name": "かずと ほうこう", "chars": ["百", "千", "上", "下", "左", "右", "中", "大", "小"]}, {"name": "てんきと しぜん", "chars": ["月", "日", "年", "早", "空", "天", "雨"]}, {"name": "しぜん", "chars": ["木", "林", "山", "川", "土", "田", "花", "草", "虫", "森"]}, {"name": "いきものと ひと", "chars": ["犬", "人", "名", "女", "男", "子", "生"]}, {"name": "からだ", "chars": ["目", "耳", "口", "手", "足", "見", "音", "力", "気"]}, {"name": "うごきと くらし", "chars": ["円", "入", "出", "立", "休", "先", "夕", "本", "車"]}, {"name": "がっこう", "chars": ["文", "字", "学", "校", "村", "町"]}, {"name": "ものと いろ", "chars": ["正", "水", "火", "玉", "王", "石", "竹", "糸", "貝", "金", "赤", "青", "白"]}], "kanji": [{"k": "一", "on": "イチ", "kun": "ひと", "w": "ひとつ", "wr": "ひとつ", "e": "🍎", "u": 0, "s": 1, "st": [[0.1, 0.5]]}, {"k": "二", "on": "ニ", "kun": "ふた", "w": "ふたつ", "wr": "ふたつ", "e": "🍊", "u": 0, "s": 2, "st": [[0.23, 0.3], [0.11, 0.74]]}, {"k": "三", "on": "サン", "kun": "み", "w": "みっつ", "wr": "みっつ", "e": "🍇", "u": 0, "s": 3, "st": [[0.25, 0.22], [0.26, 0.51], [0.12, 0.81]]}, {"k": "四", "on": "シ", "kun": "よん", "w": "よっつ", "wr": "よっつ", "e": "🍓", "u": 0, "s": 5, "st": [[0.13, 0.29], [0.16, 0.31], [0.37, 0.33], [0.55, 0.31], [0.21, 0.73]]}, {"k": "五", "on": "ゴ", "kun": "いつ", "w": "いつつ", "wr": "いつつ", "e": "🍑", "u": 0, "s": 4, "st": [[0.29, 0.21], [0.51, 0.23], [0.23, 0.51], [0.1, 0.83]]}, {"k": "六", "on": "ロク", "kun": "む", "w": "むっつ", "wr": "むっつ", "e": "🍈", "u": 0, "s": 4, "st": [[0.48, 0.16], [0.12, 0.39], [0.35, 0.54], [0.64, 0.55]]}, {"k": "七", "on": "シチ", "kun": "なな", "w": "ななつ", "wr": "ななつ", "e": "🍍", "u": 0, "s": 2, "st": [[0.14, 0.47], [0.39, 0.18]]}, {"k": "八", "on": "ハチ", "kun": "や", "w": "やっつ", "wr": "やっつ", "e": "🥝", "u": 0, "s": 2, "st": [[0.34, 0.41], [0.44, 0.25]]}, {"k": "九", "on": "キュウ", "kun": "ここの", "w": "ここのつ", "wr": "ここのつ", "e": "🍒", "u": 0, "s": 2, "st": [[0.38, 0.13], [0.12, 0.42]]}, {"k": "十", "on": "ジュウ", "kun": "とお", "w": "とお", "wr": "とお", "e": "🔟", "u": 0, "s": 2, "st": [[0.11, 0.47], [0.48, 0.11]]}, {"k": "百", "on": "ヒャク", "kun": "もも", "w": "ひゃく", "wr": "ひゃく", "e": "💯", "u": 1, "s": 6, "st": [[0.15, 0.19], [0.48, 0.2], [0.28, 0.39], [0.31, 0.41], [0.31, 0.61], [0.32, 0.85]]}, {"k": "千", "on": "セン", "kun": "", "w": "せんえん", "wr": "せんえん", "e": "💴", "u": 1, "s": 3, "st": [[0.65, 0.09], [0.11, 0.47], [0.5, 0.23]]}, {"k": "上", "on": "ジョウ", "kun": "うえ", "w": "うえ", "wr": "うえ", "e": "⬆️", "u": 1, "s": 3, "st": [[0.48, 0.15], [0.53, 0.41], [0.12, 0.81]]}, {"k": "下", "on": "カ", "kun": "した", "w": "した", "wr": "した", "e": "⬇️", "u": 1, "s": 3, "st": [[0.12, 0.21], [0.49, 0.21], [0.62, 0.34]]}, {"k": "左", "on": "サ", "kun": "ひだり", "w": "ひだり", "wr": "ひだり", "e": "⬅️", "u": 1, "s": 5, "st": [[0.19, 0.37], [0.51, 0.11], [0.4, 0.59], [0.54, 0.61], [0.26, 0.85]]}, {"k": "右", "on": "ウ", "kun": "みぎ", "w": "みぎ", "wr": "みぎ", "e": "➡️", "u": 1, "s": 5, "st": [[0.49, 0.2], [0.12, 0.39], [0.38, 0.61], [0.4, 0.62], [0.43, 0.86]]}, {"k": "中", "on": "チュウ", "kun": "なか", "w": "まんなか", "wr": "まんなか", "e": "🎯", "u": 1, "s": 4, "st": [[0.18, 0.34], [0.21, 0.36], [0.25, 0.59], [0.48, 0.11]]}, {"k": "大", "on": "ダイ", "kun": "おお", "w": "おおきい", "wr": "おおきい", "e": "🐘", "u": 1, "s": 3, "st": [[0.18, 0.44], [0.45, 0.17], [0.45, 0.42]]}, {"k": "小", "on": "ショウ", "kun": "ちい", "w": "ちいさい", "wr": "ちいさい", "e": "🐜", "u": 1, "s": 3, "st": [[0.5, 0.17], [0.29, 0.44], [0.74, 0.43]]}, {"k": "月", "on": "ゲツ", "kun": "つき", "w": "つき", "wr": "つき", "e": "🌙", "u": 2, "s": 4, "st": [[0.31, 0.15], [0.33, 0.17], [0.34, 0.35], [0.34, 0.53]]}, {"k": "日", "on": "ニチ", "kun": "ひ", "w": "ひ", "wr": "ひ", "e": "☀️", "u": 2, "s": 4, "st": [[0.29, 0.22], [0.31, 0.24], [0.31, 0.51], [0.31, 0.79]]}, {"k": "年", "on": "ネン", "kun": "とし", "w": "とし", "wr": "とし", "e": "📅", "u": 2, "s": 6, "st": [[0.37, 0.11], [0.36, 0.22], [0.28, 0.4], [0.31, 0.41], [0.13, 0.62], [0.52, 0.23]]}, {"k": "早", "on": "ソウ", "kun": "はや", "w": "はやい", "wr": "はやい", "e": "⏰", "u": 2, "s": 6, "st": [[0.26, 0.15], [0.28, 0.16], [0.31, 0.29], [0.33, 0.43], [0.13, 0.61], [0.49, 0.44]]}, {"k": "空", "on": "クウ", "kun": "そら", "w": "そら", "wr": "そら", "e": "☁️", "u": 2, "s": 8, "st": [[0.48, 0.11], [0.25, 0.25], [0.25, 0.28], [0.38, 0.36], [0.55, 0.3], [0.3, 0.63], [0.49, 0.65], [0.18, 0.85]]}, {"k": "天", "on": "テン", "kun": "あま", "w": "てんき", "wr": "てんき", "e": "🌤️", "u": 2, "s": 4, "st": [[0.2, 0.23], [0.23, 0.47], [0.46, 0.24], [0.46, 0.47]]}, {"k": "雨", "on": "ウ", "kun": "あめ", "w": "あめ", "wr": "あめ", "e": "🌧️", "u": 2, "s": 8, "st": [[0.24, 0.21], [0.14, 0.38], [0.17, 0.41], [0.48, 0.22], [0.28, 0.49], [0.28, 0.63], [0.61, 0.45], [0.62, 0.61]]}, {"k": "木", "on": "モク", "kun": "き", "w": "き", "wr": "き", "e": "🌳", "u": 3, "s": 4, "st": [[0.18, 0.37], [0.47, 0.1], [0.47, 0.36], [0.5, 0.36]]}, {"k": "林", "on": "リン", "kun": "はやし", "w": "はやし", "wr": "はやし", "e": "🌲", "u": 3, "s": 8, "st": [[0.1, 0.37], [0.28, 0.14], [0.29, 0.37], [0.32, 0.45], [0.46, 0.34], [0.61, 0.12], [0.62, 0.35], [0.64, 0.35]]}, {"k": "山", "on": "サン", "kun": "やま", "w": "やま", "wr": "やま", "e": "⛰️", "u": 3, "s": 3, "st": [[0.48, 0.14], [0.2, 0.5], [0.82, 0.45]]}, {"k": "川", "on": "セン", "kun": "かわ", "w": "かわ", "wr": "かわ", "e": "🏞️", "u": 3, "s": 3, "st": [[0.25, 0.24], [0.49, 0.22], [0.78, 0.14]]}, {"k": "土", "on": "ド", "kun": "つち", "w": "つち", "wr": "つち", "e": "🟤", "u": 3, "s": 3, "st": [[0.24, 0.47], [0.48, 0.16], [0.14, 0.8]]}, {"k": "田", "on": "デン", "kun": "た", "w": "たんぼ", "wr": "たんぼ", "e": "🌾", "u": 3, "s": 5, "st": [[0.17, 0.25], [0.19, 0.27], [0.49, 0.27], [0.22, 0.51], [0.24, 0.76]]}, {"k": "花", "on": "カ", "kun": "はな", "w": "はな", "wr": "はな", "e": "🌸", "u": 3, "s": 7, "st": [[0.16, 0.27], [0.3, 0.15], [0.65, 0.11], [0.35, 0.44], [0.28, 0.6], [0.77, 0.46], [0.53, 0.4]]}, {"k": "草", "on": "ソウ", "kun": "くさ", "w": "くさ", "wr": "くさ", "e": "🌿", "u": 3, "s": 9, "st": [[0.18, 0.22], [0.37, 0.13], [0.62, 0.1], [0.29, 0.35], [0.31, 0.36], [0.33, 0.46], [0.35, 0.58], [0.16, 0.71], [0.5, 0.59]]}, {"k": "虫", "on": "チュウ", "kun": "むし", "w": "むし", "wr": "むし", "e": "🐛", "u": 3, "s": 6, "st": [[0.22, 0.33], [0.24, 0.35], [0.28, 0.55], [0.48, 0.15], [0.21, 0.82], [0.69, 0.64]]}, {"k": "森", "on": "シン", "kun": "もり", "w": "もり", "wr": "もり", "e": "🌳", "u": 3, "s": 12, "st": [[0.28, 0.22], [0.48, 0.09], [0.47, 0.21], [0.51, 0.22], [0.11, 0.56], [0.3, 0.42], [0.3, 0.56], [0.35, 0.62], [0.48, 0.55], [0.62, 0.39], [0.62, 0.55], [0.64, 0.54]]}, {"k": "犬", "on": "ケン", "kun": "いぬ", "w": "いぬ", "wr": "いぬ", "e": "🐶", "u": 4, "s": 4, "st": [[0.17, 0.43], [0.46, 0.14], [0.47, 0.41], [0.62, 0.19]]}, {"k": "人", "on": "ジン", "kun": "ひと", "w": "ひと", "wr": "ひと", "e": "🧑", "u": 4, "s": 2, "st": [[0.5, 0.18], [0.42, 0.5]]}, {"k": "名", "on": "メイ", "kun": "な", "w": "なまえ", "wr": "なまえ", "e": "🏷️", "u": 4, "s": 6, "st": [[0.5, 0.12], [0.49, 0.22], [0.4, 0.38], [0.39, 0.62], [0.41, 0.64], [0.44, 0.86]]}, {"k": "女", "on": "ジョ", "kun": "おんな", "w": "おんな", "wr": "おんな", "e": "👩", "u": 4, "s": 3, "st": [[0.49, 0.17], [0.64, 0.39], [0.13, 0.46]]}, {"k": "男", "on": "ダン", "kun": "おとこ", "w": "おとこ", "wr": "おとこ", "e": "👨", "u": 4, "s": 7, "st": [[0.24, 0.13], [0.27, 0.15], [0.5, 0.15], [0.28, 0.28], [0.3, 0.41], [0.18, 0.56], [0.49, 0.43]]}, {"k": "子", "on": "シ", "kun": "こ", "w": "こども", "wr": "こども", "e": "👧", "u": 4, "s": 3, "st": [[0.31, 0.17], [0.48, 0.35], [0.11, 0.47]]}, {"k": "生", "on": "セイ", "kun": "い", "w": "いきる", "wr": "いきる", "e": "🌱", "u": 4, "s": 5, "st": [[0.29, 0.24], [0.29, 0.37], [0.48, 0.12], [0.27, 0.59], [0.14, 0.83]]}, {"k": "目", "on": "モク", "kun": "め", "w": "め", "wr": "め", "e": "👁️", "u": 5, "s": 5, "st": [[0.27, 0.17], [0.3, 0.2], [0.3, 0.4], [0.3, 0.61], [0.3, 0.83]]}, {"k": "耳", "on": "ジ", "kun": "みみ", "w": "みみ", "wr": "みみ", "e": "👂", "u": 5, "s": 6, "st": [[0.19, 0.18], [0.34, 0.21], [0.36, 0.33], [0.36, 0.47], [0.16, 0.65], [0.65, 0.17]]}, {"k": "口", "on": "コウ", "kun": "くち", "w": "くち", "wr": "くち", "e": "👄", "u": 5, "s": 3, "st": [[0.2, 0.31], [0.23, 0.33], [0.28, 0.71]]}, {"k": "手", "on": "シュ", "kun": "て", "w": "て", "wr": "て", "e": "✋", "u": 5, "s": 4, "st": [[0.56, 0.11], [0.24, 0.39], [0.12, 0.58], [0.45, 0.22]]}, {"k": "足", "on": "ソク", "kun": "あし", "w": "あし", "wr": "あし", "e": "🦶", "u": 5, "s": 7, "st": [[0.27, 0.17], [0.29, 0.18], [0.34, 0.37], [0.48, 0.38], [0.51, 0.54], [0.33, 0.5], [0.31, 0.65]]}, {"k": "見", "on": "ケン", "kun": "み", "w": "みる", "wr": "みる", "e": "👀", "u": 5, "s": 7, "st": [[0.3, 0.14], [0.32, 0.16], [0.32, 0.29], [0.32, 0.41], [0.32, 0.55], [0.39, 0.61], [0.5, 0.56]]}, {"k": "音", "on": "オン", "kun": "おと", "w": "おと", "wr": "おと", "e": "🎵", "u": 5, "s": 9, "st": [[0.49, 0.11], [0.27, 0.26], [0.34, 0.32], [0.62, 0.25], [0.12, 0.46], [0.32, 0.54], [0.33, 0.56], [0.34, 0.69], [0.34, 0.83]]}, {"k": "力", "on": "リョク", "kun": "ちから", "w": "ちから", "wr": "ちから", "e": "💪", "u": 5, "s": 2, "st": [[0.2, 0.35], [0.52, 0.13]]}, {"k": "気", "on": "キ", "kun": "", "w": "げんき", "wr": "げんき", "e": "😊", "u": 5, "s": 6, "st": [[0.35, 0.08], [0.33, 0.19], [0.29, 0.3], [0.17, 0.43], [0.52, 0.47], [0.28, 0.58]]}, {"k": "円", "on": "エン", "kun": "まる", "w": "えん", "wr": "えん", "e": "💴", "u": 6, "s": 4, "st": [[0.2, 0.18], [0.22, 0.2], [0.48, 0.19], [0.23, 0.55]]}, {"k": "入", "on": "ニュウ", "kun": "い", "w": "はいる", "wr": "はいる", "e": "🚪", "u": 6, "s": 2, "st": [[0.5, 0.45], [0.33, 0.18]]}, {"k": "出", "on": "シュツ", "kun": "で", "w": "でぐち", "wr": "でぐち", "e": "🚪", "u": 6, "s": 5, "st": [[0.48, 0.12], [0.27, 0.33], [0.79, 0.28], [0.23, 0.65], [0.78, 0.61]]}, {"k": "立", "on": "リツ", "kun": "た", "w": "たつ", "wr": "たつ", "e": "🧍", "u": 6, "s": 5, "st": [[0.47, 0.14], [0.2, 0.35], [0.29, 0.45], [0.68, 0.36], [0.14, 0.81]]}, {"k": "休", "on": "キュウ", "kun": "やす", "w": "やすみ", "wr": "やすみ", "e": "😴", "u": 6, "s": 6, "st": [[0.32, 0.15], [0.24, 0.39], [0.35, 0.36], [0.56, 0.13], [0.57, 0.35], [0.59, 0.35]]}, {"k": "先", "on": "セン", "kun": "さき", "w": "せんせい", "wr": "せんせい", "e": "🧑‍🏫", "u": 6, "s": 6, "st": [[0.34, 0.19], [0.35, 0.29], [0.48, 0.11], [0.15, 0.49], [0.41, 0.51], [0.55, 0.49]]}, {"k": "夕", "on": "セキ", "kun": "ゆう", "w": "ゆうがた", "wr": "ゆうがた", "e": "🌆", "u": 6, "s": 3, "st": [[0.49, 0.12], [0.5, 0.22], [0.42, 0.39]]}, {"k": "本", "on": "ホン", "kun": "もと", "w": "ほん", "wr": "ほん", "e": "📖", "u": 6, "s": 5, "st": [[0.19, 0.31], [0.48, 0.1], [0.47, 0.31], [0.5, 0.33], [0.31, 0.68]]}, {"k": "車", "on": "シャ", "kun": "くるま", "w": "くるま", "wr": "くるま", "e": "🚗", "u": 6, "s": 7, "st": [[0.24, 0.24], [0.25, 0.35], [0.28, 0.36], [0.3, 0.47], [0.31, 0.58], [0.15, 0.71], [0.48, 0.11]]}, {"k": "文", "on": "ブン", "kun": "ふみ", "w": "ぶん", "wr": "ぶん", "e": "✏️", "u": 7, "s": 4, "st": [[0.47, 0.12], [0.15, 0.3], [0.64, 0.3], [0.28, 0.4]]}, {"k": "字", "on": "ジ", "kun": "", "w": "かんじ", "wr": "かんじ", "e": "🈳", "u": 7, "s": 6, "st": [[0.48, 0.09], [0.2, 0.22], [0.22, 0.24], [0.32, 0.33], [0.48, 0.47], [0.13, 0.58]]}, {"k": "学", "on": "ガク", "kun": "まな", "w": "がっこう", "wr": "がっこう", "e": "🏫", "u": 7, "s": 8, "st": [[0.27, 0.16], [0.45, 0.11], [0.69, 0.1], [0.19, 0.31], [0.22, 0.33], [0.34, 0.43], [0.47, 0.51], [0.14, 0.62]]}, {"k": "校", "on": "コウ", "kun": "", "w": "がっこう", "wr": "がっこう", "e": "🏫", "u": 7, "s": 10, "st": [[0.11, 0.37], [0.27, 0.16], [0.28, 0.37], [0.31, 0.47], [0.61, 0.14], [0.44, 0.29], [0.54, 0.36], [0.73, 0.35], [0.73, 0.45], [0.51, 0.51]]}, {"k": "村", "on": "ソン", "kun": "むら", "w": "むら", "wr": "むら", "e": "🏘️", "u": 7, "s": 7, "st": [[0.12, 0.36], [0.31, 0.12], [0.33, 0.36], [0.37, 0.45], [0.48, 0.38], [0.73, 0.12], [0.55, 0.52]]}, {"k": "町", "on": "チョウ", "kun": "まち", "w": "まち", "wr": "まち", "e": "🏙️", "u": 7, "s": 7, "st": [[0.1, 0.28], [0.13, 0.3], [0.23, 0.29], [0.13, 0.48], [0.14, 0.66], [0.45, 0.25], [0.66, 0.27]]}, {"k": "正", "on": "セイ", "kun": "ただ", "w": "ただしい", "wr": "ただしい", "e": "✅", "u": 8, "s": 5, "st": [[0.25, 0.22], [0.49, 0.24], [0.52, 0.49], [0.25, 0.52], [0.13, 0.83]]}, {"k": "水", "on": "スイ", "kun": "みず", "w": "みず", "wr": "みず", "e": "💧", "u": 8, "s": 4, "st": [[0.48, 0.14], [0.16, 0.42], [0.75, 0.25], [0.52, 0.42]]}, {"k": "火", "on": "カ", "kun": "ひ", "w": "ひ", "wr": "ひ", "e": "🔥", "u": 8, "s": 4, "st": [[0.22, 0.31], [0.76, 0.25], [0.48, 0.13], [0.48, 0.46]]}, {"k": "玉", "on": "ギョク", "kun": "たま", "w": "たま", "wr": "たま", "e": "🔮", "u": 8, "s": 5, "st": [[0.26, 0.21], [0.48, 0.23], [0.26, 0.51], [0.15, 0.83], [0.66, 0.59]]}, {"k": "王", "on": "オウ", "kun": "", "w": "おうさま", "wr": "おうさま", "e": "👑", "u": 8, "s": 4, "st": [[0.27, 0.19], [0.48, 0.2], [0.27, 0.5], [0.13, 0.83]]}, {"k": "石", "on": "セキ", "kun": "いし", "w": "いし", "wr": "いし", "e": "🪨", "u": 8, "s": 5, "st": [[0.18, 0.24], [0.39, 0.27], [0.32, 0.52], [0.32, 0.52], [0.37, 0.77]]}, {"k": "竹", "on": "チク", "kun": "たけ", "w": "たけ", "wr": "たけ", "e": "🎋", "u": 8, "s": 6, "st": [[0.28, 0.15], [0.22, 0.4], [0.32, 0.42], [0.63, 0.11], [0.59, 0.33], [0.7, 0.35]]}, {"k": "糸", "on": "シ", "kun": "いと", "w": "いと", "wr": "いと", "e": "🧵", "u": 8, "s": 6, "st": [[0.47, 0.11], [0.65, 0.19], [0.66, 0.43], [0.49, 0.58], [0.3, 0.68], [0.7, 0.67]]}, {"k": "貝", "on": "バイ", "kun": "かい", "w": "かい", "wr": "かい", "e": "🐚", "u": 8, "s": 7, "st": [[0.29, 0.16], [0.31, 0.18], [0.32, 0.35], [0.32, 0.51], [0.32, 0.68], [0.38, 0.74], [0.6, 0.73]]}, {"k": "金", "on": "キン", "kun": "かね", "w": "おかね", "wr": "おかね", "e": "💰", "u": 8, "s": 8, "st": [[0.47, 0.11], [0.48, 0.17], [0.31, 0.43], [0.28, 0.6], [0.47, 0.45], [0.28, 0.69], [0.67, 0.66], [0.17, 0.87]]}, {"k": "赤", "on": "セキ", "kun": "あか", "w": "あか", "wr": "あか", "e": "🔴", "u": 8, "s": 7, "st": [[0.28, 0.27], [0.48, 0.11], [0.13, 0.45], [0.39, 0.46], [0.56, 0.43], [0.26, 0.59], [0.72, 0.59]]}, {"k": "青", "on": "セイ", "kun": "あお", "w": "あお", "wr": "あお", "e": "🔵", "u": 8, "s": 8, "st": [[0.29, 0.2], [0.48, 0.08], [0.31, 0.31], [0.12, 0.43], [0.33, 0.5], [0.35, 0.51], [0.36, 0.62], [0.36, 0.73]]}, {"k": "白", "on": "ハク", "kun": "しろ", "w": "しろ", "wr": "しろ", "e": "⚪", "u": 8, "s": 5, "st": [[0.5, 0.12], [0.23, 0.37], [0.26, 0.4], [0.27, 0.62], [0.27, 0.87]]}]};
+var GRADES = [{grade:1, units:GRADE1_DATA.units, kanji:GRADE1_DATA.kanji}];
+var KMAP = {};
+GRADES.forEach(function(g){ g.kanji.forEach(function(k){ k.grade=g.grade; KMAP[k.k]=k; }); });
+var ALLK = GRADES[0].kanji;
+
+/* アイテム定義（末尾追加型：既存の並びは変えない） */
+var ITEMS = [
+ {id:"pencil", n:"えんぴつ", e:"✏️", r:1},
+ {id:"eraser", n:"けしごむ", e:"🧽", r:1},
+ {id:"note", n:"ノート", e:"📓", r:1},
+ {id:"sticker", n:"シール", e:"⭐", r:1},
+ {id:"crayon", n:"クレヨン", e:"🖍️", r:1},
+ {id:"ruler", n:"ものさし", e:"📏", r:2},
+ {id:"compass", n:"コンパス", e:"🧭", r:2},
+ {id:"book", n:"えほん", e:"📖", r:2},
+ {id:"bag", n:"ランドセル", e:"🎒", r:2},
+ {id:"globe", n:"ちきゅうぎ", e:"🌍", r:3},
+ {id:"telescope", n:"ぼうえんきょう", e:"🔭", r:3},
+ {id:"microscope", n:"けんびきょう", e:"🔬", r:3},
+ {id:"crown", n:"おうかん", e:"👑", r:4},
+ {id:"trophy", n:"トロフィー", e:"🏆", r:4}
+];
+var RARITY_RATE = [0, .60, .25, .10, .05];
+var SRS_STEPS = [1,3,7,14,30];
+var SAVE_KEY = "kanjiDrill.v1";
+
+/* ===== セーブ ===== */
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function addDays(base, n){ var d=new Date(base+"T00:00:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function freshSave(){ return {version:1, kanji:{}, items:{}, cards:{}, tests:[], days:{}, lastExport:null, pity:0, totalOk:0}; }
+function migrate(s){
+  if(!s || typeof s!=="object") return freshSave();
+  if(s.version===1){ var f=freshSave(); for(var k in f){ if(s[k]===undefined) s[k]=f[k]; } return s; }
+  /* 将来のバージョン移行はここに追加 */
+  return freshSave();
+}
+function loadSave(){ try{ var raw=localStorage.getItem(SAVE_KEY); return migrate(raw?JSON.parse(raw):null); }catch(e){ return freshSave(); } }
+var S = loadSave(); save();
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function ks(k){ if(!S.kanji[k]) S.kanji[k]={ws:0, rm:0, wm:0, due:null, ivl:0, miss:0, ok:0}; return S.kanji[k]; }
+function touchDay(){ S.days[todayStr()]=1; }
+function srsCorrect(k){ var st=ks(k); var i=SRS_STEPS.indexOf(st.ivl); st.ivl = SRS_STEPS[Math.min(i+1, SRS_STEPS.length-1)] || 1; if(i<0) st.ivl=1; st.due=addDays(todayStr(), st.ivl); st.ok++; S.totalOk++; touchDay(); }
+function srsWrong(k){ var st=ks(k); st.ivl=1; st.due=addDays(todayStr(),1); st.miss++; touchDay(); }
+function gainCard(k){ var st=ks(k); if(st.wm>=3 && !S.cards[k]){ S.cards[k]=todayStr(); return true; } return false; }
+
+/* ===== 画面遷移 ===== */
+function show(id){ document.querySelectorAll(".screen").forEach(function(el){ el.classList.remove("on"); }); document.getElementById(id).classList.add("on"); window.scrollTo(0,0); }
+function el(id){ return document.getElementById(id); }
+function stars(r){ return "★".repeat(r); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function masteryBadge(st){ return "📖"+"●".repeat(st.rm)+"○".repeat(4-st.rm)+" ✏️"+"●".repeat(st.wm)+"○".repeat(4-st.wm); }
+/* ===== 書きパッド ===== */
+function Pad(canvas, opts){
+  opts = opts||{};
+  var dpr = Math.min(window.devicePixelRatio||1, 2);
+  var size = Math.min(window.innerWidth-40, 520); if(size<260) size=260;
+  canvas.style.width=size+"px"; canvas.style.height=size+"px";
+  canvas.width=size*dpr; canvas.height=size*dpr;
+  var ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  var strokes=[], cur=null, drawing=false;
+  function pos(e){ var r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  function redraw(){
+    ctx.clearRect(0,0,size,size);
+    if(opts.guide){ /* 十字ガイド */
+      ctx.strokeStyle="#f3e7cf"; ctx.lineWidth=2; ctx.setLineDash([6,6]);
+      ctx.beginPath(); ctx.moveTo(size/2,6); ctx.lineTo(size/2,size-6); ctx.moveTo(6,size/2); ctx.lineTo(size-6,size/2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if(opts.traceKanji){ drawGlyph(ctx, opts.traceKanji, size, "rgba(160,160,160,0.35)"); drawDots(ctx, opts.traceKanji, size, strokes.length); }
+    ctx.strokeStyle="#333"; ctx.lineWidth=Math.max(5,size*0.016);
+    strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
+    if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
+  }
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing=true; cur=[pos(e)]; redraw(); });
+  canvas.addEventListener("pointermove", function(e){ if(!drawing) return; cur.push(pos(e)); redraw(); });
+  function endStroke(){
+    if(!drawing) return; drawing=false;
+    if(cur && cur.length>1){
+      if(opts.traceKanji){
+        var kd=KMAP[opts.traceKanji]; var idx=strokes.length;
+        if(idx<kd.s){
+          var exp=dotPos(kd, idx, size); var p0=cur[0];
+          var dist=Math.hypot(p0.x-exp.x, p0.y-exp.y);
+          if(dist > size*0.20){ /* 書き始めが合わない画は受け付けない */
+            cur=null; redraw(); canvas.classList.remove("shake"); void canvas.offsetWidth; canvas.classList.add("shake");
+            if(opts.onBadStart) opts.onBadStart(idx);
+            return;
+          }
+        }
+      }
+      strokes.push(cur);
+      if(opts.onStroke) opts.onStroke(strokes.length);
+    }
+    cur=null; redraw();
+  }
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+  redraw();
+  return {
+    strokes:function(){ return strokes; },
+    count:function(){ return strokes.length; },
+    clear:function(){ strokes=[]; cur=null; redraw(); },
+    undo:function(){ strokes.pop(); redraw(); },
+    size:size,
+    redraw:redraw
+  };
+}
+function glyphBox(size){ return {x:size*0.09, y:size*0.09, w:size*0.82, h:size*0.82}; }
+function drawGlyph(ctx, ch, size, color){
+  var b=glyphBox(size);
+  ctx.save(); ctx.fillStyle=color; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font='600 '+(b.h*0.98)+'px "Klee One", serif';
+  ctx.fillText(ch, b.x+b.w/2, b.y+b.h/2+size*0.02); ctx.restore();
+}
+function dotPos(kd, i, size){ var b=glyphBox(size); var st=kd.st[i]; return {x:b.x+st[0]*b.w, y:b.y+st[1]*b.h}; }
+function drawDots(ctx, ch, size, done){
+  var kd=KMAP[ch];
+  for(var i=0;i<kd.s;i++){
+    var p=dotPos(kd,i,size); var r=Math.max(11,size*0.032);
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle = i<done ? "#a8ddb5" : (i===done ? "#ff8a5c" : "#ffd9a0");
+    ctx.fill(); ctx.strokeStyle="#c98a2d"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#5b3a00"; ctx.font='800 '+(r*1.05)+'px "M PLUS Rounded 1c"'; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(String(i+1), p.x, p.y+1);
+  }
+}
+
+/* ===== カバレッジ採点 ===== */
+function gridOf(drawFn){
+  var N=200, G=40, cell=N/G;
+  var c=document.createElement("canvas"); c.width=N; c.height=N;
+  var x=c.getContext("2d"); drawFn(x,N);
+  var img=x.getImageData(0,0,N,N).data; var grid=[];
+  for(var gy=0;gy<G;gy++){ grid.push([]); for(var gx=0;gx<G;gx++){
+    var hit=false;
+    for(var py=0;py<cell&&!hit;py++) for(var px=0;px<cell&&!hit;px++){
+      var idx=(((gy*cell+py)*N)+(gx*cell+px))*4; if(img[idx+3]>40) hit=true;
+    }
+    grid[gy].push(hit);
+  }}
+  return grid;
+}
+function scoreWriting(ch, strokes, padSize){
+  var model=gridOf(function(x,N){ drawGlyph(x,ch,N,"#000"); });
+  var G=model.length;
+  var dil=model.map(function(row,y){ return row.map(function(v,x){
+    if(v) return true;
+    for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){ var yy=y+dy,xx=x+dx; if(yy>=0&&yy<G&&xx>=0&&xx<G&&model[yy][xx]) return true; }
+    return false;
+  });});
+  var user=gridOf(function(x,N){
+    x.strokeStyle="#000"; x.lineCap="round"; x.lineJoin="round"; x.lineWidth=Math.max(5,N*0.03);
+    var sc=N/padSize;
+    strokes.forEach(function(s){ x.beginPath(); s.forEach(function(p,i){ if(i===0)x.moveTo(p.x*sc,p.y*sc); else x.lineTo(p.x*sc,p.y*sc); }); x.stroke(); });
+  });
+  var mTotal=0,mHit=0,uTotal=0,uExtra=0;
+  for(var y=0;y<G;y++) for(var x=0;x<G;x++){
+    if(model[y][x]){ mTotal++; if(user[y][x]) mHit++; }
+    if(user[y][x]){ uTotal++; if(!dil[y][x]) uExtra++; }
+  }
+  var cover=mTotal? mHit/mTotal : 0;
+  var extra=uTotal? uExtra/uTotal : 1;
+  var kd=KMAP[ch]; var sdiff=Math.abs(strokes.length-kd.s);
+  var verdict;
+  if(cover>=0.55 && extra<=0.5) verdict="pass";
+  else if(cover>=0.40 && extra<=0.65) verdict="ambig";
+  else verdict="fail";
+  var advice="";
+  if(verdict==="pass"){
+    if(sdiff>=2) advice="かたちは バッチリ！ かく かいすうは "+kd.s+"かいだよ。";
+    else advice="よく かけたね！";
+  }else if(cover<0.5) advice="かたちが すこし ちがうかも。おてほんを よく みてみよう。";
+  else if(extra>0.5) advice="せんが はみだしてるよ。ゆっくり かいてみよう。";
+  else advice="おてほんと みくらべて、もういちど かいてみよう。";
+  return {cover:cover, extra:extra, sdiff:sdiff, verdict:verdict, advice:advice};
+}
+function judgeEmoji(sc){
+  if(sc.verdict==="pass" && sc.cover>=0.72 && sc.sdiff<=1) return "💮";
+  if(sc.verdict==="pass") return "🌸";
+  return "🌱";
+}
+
+/* ===== ホーム ===== */
+var curGrade=1, curUnit=0;
+function unitProgress(u){
+  var ks2=ALLK.filter(function(k){ return k.u===u; }); if(!ks2.length) return 0;
+  var sum=0; ks2.forEach(function(k){ var st=ks(k.k); sum+=(st.wm+st.rm)/8; });
+  return sum/ks2.length;
+}
+function renderHome(){
+  var days=Object.keys(S.days).length;
+  el("tsum").textContent="つみあげ： がくしゅうした日 "+days+"日 ／ せいかい "+S.totalOk+"かい ／ かんじカード "+Object.keys(S.cards).length+"まい";
+  var gt=el("grade-tabs"); gt.innerHTML="";
+  [1,5,6].forEach(function(g){
+    var d=document.createElement("div");
+    d.className="grade-tab"+(g===1?" on":" off");
+    d.textContent=g+"年生"+(g===1?"":"（じゅんびちゅう）");
+    gt.appendChild(d);
+  });
+  var ul=el("unit-list"); ul.innerHTML="";
+  GRADES[0].units.forEach(function(u,i){
+    var c=document.createElement("div"); c.className="card unit-card";
+    c.innerHTML="<h3>たんげん"+(i+1)+"："+u.name+"</h3><div class='bar'><i style='width:"+Math.round(unitProgress(i)*100)+"%'></i></div><div style='font-size:14px;color:#8a7455;margin-top:4px'>かんじ "+u.chars.length+"こ</div>";
+    c.onclick=function(){ curUnit=i; renderUnit(); show("scr-unit"); };
+    ul.appendChild(c);
+  });
+  show("scr-home");
+}
+function renderUnit(){
+  el("unit-title").textContent="たんげん"+(curUnit+1)+"："+GRADES[0].units[curUnit].name;
+  var g=el("unit-grid"); g.innerHTML="";
+  ALLK.filter(function(k){ return k.u===curUnit; }).forEach(function(k){
+    var st=ks(k.k);
+    var c=document.createElement("div"); c.className="kcell";
+    c.innerHTML="<div class='kj'>"+k.k+"</div><div class='rd'>"+k.wr+"</div><div class='badges'>"+masteryBadge(st)+"</div>";
+    c.onclick=function(){ startLearn(k.k, "unit"); };
+    g.appendChild(c);
+  });
+}
+/* ===== 学習フロー（3段階フェードアウト） ===== */
+var learnCtx=null;
+function startLearn(ch, from){
+  var st=ks(ch);
+  var stage = st.ws>=3 ? 3 : st.ws+1; /* 未クリアの次の段階から。全部済みなら段階3 */
+  learnCtx={ch:ch, stage:stage, from:from};
+  runLearnStage();
+}
+function learnDone(ok){
+  if(learnCtx && learnCtx.onDone){ var f=learnCtx.onDone; learnCtx=null; f(ok); return; }
+  if(learnCtx && learnCtx.from==="unit"){ renderUnit(); show("scr-unit"); }
+  else renderHome();
+}
+function runLearnStage(){
+  var ch=learnCtx.ch, stage=learnCtx.stage, kd=KMAP[ch];
+  show("scr-learn");
+  el("learn-prog").textContent="「"+ch+"」 だんかい "+stage+" / 3";
+  el("learn-back").onclick=function(){ learnDone(false); };
+  var btns=el("learn-btns"); btns.innerHTML="";
+  el("learn-msg").textContent="";
+  var model=el("learn-model"); model.innerHTML="";
+  if(stage===1){
+    el("learn-prompt").innerHTML="① なぞろう！ 「"+kd.wr+"」の「"+ch+"」 "+kd.e+"<br><span style='font-size:16px;color:#8a7455'>音："+(kd.on||"—")+"　訓："+(kd.kun||"—")+"　"+kd.s+"かく</span>";
+    var pad=Pad(el("learn-pad"), {guide:true, traceKanji:ch,
+      onBadStart:function(i){ el("learn-msg").textContent="あれ？ "+(i+1)+"ばんの まるから スタートだよ。"; },
+      onStroke:function(n){
+        if(n>=kd.s){
+          el("learn-msg").textContent="💮 ぜんぶ なぞれたね！";
+          var st=ks(ch); if(st.ws<1) st.ws=1; if(st.wm<1) st.wm=1; srsCorrect(ch); save();
+          btns.innerHTML=""; btns.appendChild(mkBtn("つぎへ →", function(){ learnCtx.stage=2; runLearnStage(); }));
+        } else el("learn-msg").textContent=n+" / "+kd.s+" かく";
+      }});
+    btns.appendChild(mkBtn("かきなおす", function(){ pad.clear(); el("learn-msg").textContent=""; }, "gray"));
+  }else if(stage===2){
+    el("learn-prompt").innerHTML="② 見て書こう！ 「"+kd.wr+"」 "+kd.e;
+    var ms=document.createElement("div"); ms.className="model-small"; ms.textContent=ch; model.appendChild(ms);
+    var pad2=Pad(el("learn-pad"), {guide:true});
+    btns.appendChild(mkBtn("かきなおす", function(){ pad2.clear(); }, "gray"));
+    btns.appendChild(mkBtn("できた！", function(){ judgePractice(pad2, 2); }, "blue"));
+  }else{
+    el("learn-prompt").innerHTML="③ 見ないで書こう！<br><span class='emo'>"+kd.e+"</span> 「"+kd.wr+"」の かんじは？";
+    var pad3=Pad(el("learn-pad"), {guide:true});
+    btns.appendChild(mkBtn("かきなおす", function(){ pad3.clear(); }, "gray"));
+    btns.appendChild(mkBtn("できた！", function(){ judgePractice(pad3, 3); }, "blue"));
+  }
+}
+function mkBtn(label, fn, cls){ var b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=label; b.onclick=fn; return b; }
+function judgePractice(pad, stage){
+  var ch=learnCtx.ch, kd=KMAP[ch];
+  if(pad.count()===0){ el("learn-msg").textContent="まだ なにも かいてないよ。"; return; }
+  var sc=scoreWriting(ch, pad.strokes(), pad.size);
+  var btns=el("learn-btns"); btns.innerHTML="";
+  var model=el("learn-model"); model.innerHTML="";
+  if(stage===3){
+    var cmp=document.createElement("div"); cmp.className="compare";
+    cmp.innerHTML="<div class='box'><div class='cap'>おてほん</div><div class='glyph'>"+ch+"</div></div>";
+    var ub=document.createElement("div"); ub.className="box"; ub.innerHTML="<div class='cap'>きみの字</div>";
+    var cv=document.createElement("canvas"); var sz=150; var dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=sz*dpr; cv.height=sz*dpr; cv.style.width=sz+"px"; cv.style.height=sz+"px";
+    var cx=cv.getContext("2d"); cx.scale(dpr,dpr); cx.strokeStyle="#333"; cx.lineCap="round"; cx.lineJoin="round"; cx.lineWidth=5;
+    var sc2=sz/pad.size;
+    pad.strokes().forEach(function(s){ cx.beginPath(); s.forEach(function(p,i){ if(i===0)cx.moveTo(p.x*sc2,p.y*sc2); else cx.lineTo(p.x*sc2,p.y*sc2); }); cx.stroke(); });
+    ub.appendChild(cv); cmp.appendChild(ub); model.appendChild(cmp);
+  }else{
+    var ms=document.createElement("div"); ms.className="model-small"; ms.textContent=ch; model.appendChild(ms);
+  }
+  function pass(){
+    var st=ks(ch);
+    if(stage===2){ if(st.ws<2) st.ws=2; if(st.wm<2) st.wm=2; }
+    if(stage===3){ st.ws=3; if(st.wm<3) st.wm=3; }
+    srsCorrect(ch);
+    var gotCard=gainCard(ch); save();
+    el("learn-msg").textContent=judgeEmoji(sc)+" "+sc.advice+(gotCard?" 「"+ch+"」カード ゲット！":"");
+    btns.innerHTML="";
+    if(stage===2) btns.appendChild(mkBtn("つぎへ →", function(){ learnCtx.stage=3; runLearnStage(); }));
+    else {
+      btns.appendChild(mkBtn("よみ れんしゅうへ", function(){ startRead(ch, learnCtx.from, learnCtx.onDone); }, "pink"));
+      btns.appendChild(mkBtn("おわり", function(){ learnDone(true); }, "gray"));
+    }
+  }
+  function retry(msg){
+    srsWrong(ch); save();
+    el("learn-msg").textContent="🌱 "+(msg||sc.advice);
+    btns.innerHTML="";
+    btns.appendChild(mkBtn("もういちど", function(){ runLearnStage(); }));
+    if(stage===2) btns.appendChild(mkBtn("なぞりに もどる", function(){ learnCtx.stage=1; runLearnStage(); }, "gray"));
+    btns.appendChild(mkBtn("おわり", function(){ learnDone(false); }, "gray"));
+  }
+  if(sc.verdict==="pass") pass();
+  else if(sc.verdict==="ambig"){
+    el("learn-msg").textContent="おてほんと みくらべてみよう。かけたかな？";
+    btns.appendChild(mkBtn("かけた！", pass, "green"));
+    btns.appendChild(mkBtn("もういちど", function(){ retry(); }));
+  }else retry();
+}
+
+/* ===== 読み練習 ===== */
+var readCtx=null;
+function startRead(ch, from, onDone){
+  readCtx={ch:ch, from:from, onDone:onDone||null};
+  show("scr-read");
+  var kd=KMAP[ch];
+  el("read-prog").textContent="よみ れんしゅう";
+  el("read-k").textContent=ch;
+  el("read-msg").textContent="";
+  el("read-back").onclick=function(){ if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(false); } else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome(); };
+  var wrongs=shuffle(ALLK.filter(function(k){ return k.k!==ch && k.wr!==kd.wr; })).slice(0,2).map(function(k){ return k.wr; });
+  var opts=shuffle([kd.wr].concat(wrongs));
+  var box=el("read-choices"); box.innerHTML="";
+  el("read-btns").innerHTML="";
+  opts.forEach(function(o){
+    var b=document.createElement("button"); b.className="choice"; b.textContent=o;
+    b.onclick=function(){
+      var st=ks(ch);
+      if(o===kd.wr){
+        b.classList.add("right");
+        st.rm=Math.min(4, st.rm+1); srsCorrect(ch); save();
+        el("read-msg").textContent="💮 せいかい！ 「"+kd.w+"」 "+kd.e;
+        el("read-btns").appendChild(mkBtn("おわり", function(){
+          if(readCtx.onDone){ var f=readCtx.onDone; readCtx=null; f(true); }
+          else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome();
+        }));
+      }else{
+        b.classList.add("wrong"); b.disabled=true;
+        srsWrong(ch); save();
+        el("read-msg").textContent="ちがうよ。もういちど えらんでみよう。";
+      }
+    };
+    box.appendChild(b);
+  });
+}
+/* ===== きょうのミッション ===== */
+function rollDrop(){
+  S.pity=(S.pity||0)+1;
+  var guaranteed = S.pity>=5;
+  if(!guaranteed && Math.random()>=0.30){ save(); return null; }
+  S.pity=0;
+  var r=Math.random(), acc=0, rar=1;
+  for(var i=1;i<=4;i++){ acc+=RARITY_RATE[i]; if(r<acc){ rar=i; break; } rar=4; }
+  var pool=ITEMS.filter(function(it){ return it.r===rar; });
+  var got=pool[Math.floor(Math.random()*pool.length)];
+  S.items[got.id]=(S.items[got.id]||0)+1; save();
+  return got;
+}
+function buildMission(){
+  var today=todayStr();
+  var due=ALLK.filter(function(k){ var st=ks(k.k); return st.due && st.due<=today; });
+  var curU=0;
+  for(var i=0;i<GRADES[0].units.length;i++){ if(unitProgress(i)<1){ curU=i; break; } curU=i; }
+  var fresh=ALLK.filter(function(k){ return k.u===curU && ks(k.k).wm<3; });
+  var list=[];
+  shuffle(due).forEach(function(k){ if(list.length<10) list.push(k.k); });
+  shuffle(fresh).forEach(function(k){ if(list.length<10 && list.indexOf(k.k)<0) list.push(k.k); });
+  if(list.length<10){ shuffle(ALLK).forEach(function(k){ if(list.length<10 && list.indexOf(k.k)<0) list.push(k.k); }); }
+  return list.map(function(ch){
+    var st=ks(ch);
+    var type;
+    if(st.wm>=2) type="write3";
+    else if(st.wm===1) type="write2";
+    else type = Math.random()<0.5 ? "read" : "write2";
+    return {ch:ch, type:type};
+  });
+}
+var missionCtx=null;
+function startMission(){
+  missionCtx={qs:buildMission(), i:0, ok:0};
+  show("scr-mission");
+  runMissionQ();
+}
+function runMissionQ(){
+  var mc=missionCtx;
+  if(mc.i>=mc.qs.length){ missionResult(); return; }
+  var q=mc.qs[mc.i];
+  el("mission-prog").textContent="ミッション "+(mc.i+1)+" / "+mc.qs.length;
+  if(q.type==="read"){
+    startRead(q.ch, "mission", function(ok){ if(ok) mc.ok++; mc.i++; show("scr-mission"); runMissionQ(); });
+  }else{
+    learnCtx={ch:q.ch, stage:(q.type==="write3"?3:2), from:"mission", onDone:function(ok){ if(ok) mc.ok++; mc.i++; show("scr-mission"); runMissionQ(); }};
+    runLearnStage();
+  }
+}
+function missionResult(){
+  show("scr-mission");
+  el("mission-prog").textContent="ミッション かんりょう！";
+  var got=rollDrop();
+  var html="<div class='result-emoji'>🎉</div><div class='prompt'>"+missionCtx.qs.length+"もん中 "+missionCtx.ok+"もん せいかい！</div>";
+  if(got) html+="<div class='drop-pop'>アイテム ゲット！<br><span style='font-size:64px'>"+got.e+"</span><br>"+got.n+" <span style='color:#e09a2b'>"+stars(got.r)+"</span></div>";
+  else html+="<div class='advice'>きょうは アイテムなし。また あした がんばろう！</div>";
+  el("mission-body").innerHTML=html;
+  var row=document.createElement("div"); row.className="row";
+  row.appendChild(mkBtn("ホームへ", renderHome));
+  el("mission-body").appendChild(row);
+}
+
+/* ===== テスト ===== */
+var testCtx=null;
+function renderTestSetup(){
+  var box=el("test-units"); box.innerHTML="";
+  GRADES[0].units.forEach(function(u,i){
+    var lab=document.createElement("label"); lab.className="chk";
+    var cb=document.createElement("input"); cb.type="checkbox"; cb.value=i; cb.checked = unitProgress(i)>0 || i===0;
+    lab.appendChild(cb); lab.appendChild(document.createTextNode("たんげん"+(i+1)+"："+u.name+"（"+u.chars.length+"こ）"));
+    box.appendChild(lab);
+  });
+  show("scr-test-setup");
+}
+function startTest(unitsSel, onlyChars){
+  var pool;
+  if(onlyChars) pool=onlyChars.map(function(c){ return KMAP[c]; });
+  else pool=ALLK.filter(function(k){ return unitsSel.indexOf(k.u)>=0; });
+  if(!pool.length){ alert("たんげんを えらんでね"); return; }
+  var total=Math.min(50, pool.length);
+  var nRead=Math.round(total/5), nWrite=total-nRead;
+  var shuffled=shuffle(pool);
+  var qs=[];
+  shuffled.slice(0,nWrite).forEach(function(k){ qs.push({ch:k.k, type:"write"}); });
+  shuffled.slice(nWrite, nWrite+nRead).forEach(function(k){ qs.push({ch:k.k, type:"read"}); });
+  qs=shuffle(qs);
+  testCtx={qs:qs, i:0, results:[], units:unitsSel||[], retest:!!onlyChars};
+  show("scr-test");
+  runTestQ();
+}
+function runTestQ(){
+  var tc=testCtx;
+  if(tc.i>=tc.qs.length){ testResult(); return; }
+  var q=tc.qs[tc.i], kd=KMAP[q.ch];
+  el("test-prog").textContent=(tc.i+1)+" / "+tc.qs.length+"もん";
+  var body=el("test-body"); body.innerHTML="";
+  if(q.type==="read"){
+    var h=document.createElement("div"); h.innerHTML="<div class='bigk'>"+q.ch+"</div><div class='prompt'>この かんじの よみは？</div>";
+    body.appendChild(h);
+    var wrongs=shuffle(ALLK.filter(function(k){ return k.k!==q.ch && k.wr!==kd.wr; })).slice(0,2).map(function(k){ return k.wr; });
+    var box=document.createElement("div"); box.className="choices";
+    shuffle([kd.wr].concat(wrongs)).forEach(function(o){
+      var b=document.createElement("button"); b.className="choice"; b.textContent=o;
+      b.onclick=function(){
+        var ok=(o===kd.wr);
+        tc.results.push({ch:q.ch, type:"read", ok:ok, pending:false});
+        if(ok){ var st=ks(q.ch); st.rm=4; srsCorrect(q.ch); } else srsWrong(q.ch);
+        save(); tc.i++; runTestQ();
+      };
+      box.appendChild(b);
+    });
+    body.appendChild(box);
+  }else{
+    var h2=document.createElement("div");
+    h2.innerHTML="<div class='prompt'><span class='emo'>"+kd.e+"</span> 「"+kd.wr+"」の かんじを かこう</div>";
+    body.appendChild(h2);
+    var cv=document.createElement("canvas"); cv.className="pad"; body.appendChild(cv);
+    var msg=document.createElement("div"); msg.className="msg"; body.appendChild(msg);
+    var pad=Pad(cv, {guide:true});
+    var row=document.createElement("div"); row.className="row";
+    row.appendChild(mkBtn("かきなおす", function(){ pad.clear(); }, "gray"));
+    row.appendChild(mkBtn("できた！", function(){
+      if(pad.count()===0){ msg.textContent="まだ かいてないよ。"; return; }
+      var sc=scoreWriting(q.ch, pad.strokes(), pad.size);
+      if(sc.verdict==="pass"){
+        tc.results.push({ch:q.ch, type:"write", ok:true, pending:false});
+        var st=ks(q.ch); st.ws=3; st.wm=4; srsCorrect(q.ch); gainCard(q.ch);
+      }else if(sc.verdict==="ambig"){
+        tc.results.push({ch:q.ch, type:"write", ok:null, pending:true, strokes:pad.strokes(), padSize:pad.size});
+      }else{
+        tc.results.push({ch:q.ch, type:"write", ok:false, pending:false});
+        srsWrong(q.ch);
+      }
+      save(); tc.i++; runTestQ();
+    }, "blue"));
+    body.appendChild(row);
+  }
+}
+function testScore(){
+  var tc=testCtx; var total=tc.results.length;
+  var ok=tc.results.filter(function(r){ return r.ok===true; }).length;
+  var pend=tc.results.filter(function(r){ return r.pending; }).length;
+  return {ok:ok, total:total, pend:pend, score: total? Math.round(ok/total*100):0};
+}
+function testResult(){
+  show("scr-test-result");
+  var sc=testScore();
+  el("tr-emoji").textContent = sc.score>=90 ? "💮" : sc.score>=60 ? "🌸" : "🌱";
+  el("tr-score").textContent=sc.total+"もん中 "+sc.ok+"もん せいかい（"+sc.score+"点）"+(sc.pend? " ／ かくにんまち "+sc.pend+"もん":"");
+  var body=el("tr-body"); body.innerHTML="";
+  var pend=testCtx.results.filter(function(r){ return r.pending; });
+  if(pend.length){
+    var h=document.createElement("div"); h.className="warn";
+    h.textContent="おうちの人に確認してほしい字があります（○か×をタップしてください）";
+    body.appendChild(h);
+    pend.forEach(function(r){
+      var card=document.createElement("div"); card.className="card";
+      var cmp=document.createElement("div"); cmp.className="compare";
+      cmp.innerHTML="<div class='box'><div class='cap'>おてほん</div><div class='glyph'>"+r.ch+"</div></div>";
+      var ub=document.createElement("div"); ub.className="box"; ub.innerHTML="<div class='cap'>書いた字</div>";
+      var cv=document.createElement("canvas"); var sz=150; var dpr=Math.min(window.devicePixelRatio||1,2);
+      cv.width=sz*dpr; cv.height=sz*dpr; cv.style.width=sz+"px"; cv.style.height=sz+"px";
+      var cx=cv.getContext("2d"); cx.scale(dpr,dpr); cx.strokeStyle="#333"; cx.lineCap="round"; cx.lineJoin="round"; cx.lineWidth=5;
+      var s2=sz/r.padSize;
+      r.strokes.forEach(function(s){ cx.beginPath(); s.forEach(function(p,i){ if(i===0)cx.moveTo(p.x*s2,p.y*s2); else cx.lineTo(p.x*s2,p.y*s2); }); cx.stroke(); });
+      ub.appendChild(cv); cmp.appendChild(ub); card.appendChild(cmp);
+      var row=document.createElement("div"); row.className="row";
+      row.appendChild(mkBtn("○ かけている", function(){
+        r.ok=true; r.pending=false; var st=ks(r.ch); st.ws=3; st.wm=4; srsCorrect(r.ch); gainCard(r.ch); save(); testResult();
+      }, "green"));
+      row.appendChild(mkBtn("× もうすこし", function(){
+        r.ok=false; r.pending=false; srsWrong(r.ch); save(); testResult();
+      }, "pink"));
+      card.appendChild(row); body.appendChild(card);
+    });
+  }
+  var wrong=testCtx.results.filter(function(r){ return r.ok===false; });
+  if(wrong.length){
+    var h2=document.createElement("div"); h2.className="card";
+    h2.innerHTML="<h3 style='margin:4px 0'>まちがえた かんじ</h3>"+wrong.map(function(r){ return "<span style='font-family:Klee One,serif;font-size:34px;margin:0 6px'>"+r.ch+"</span>"; }).join("");
+    body.appendChild(h2);
+  }
+  if(!testCtx.saved){
+    testCtx.saved=true;
+    S.tests.push({date:todayStr(), units:testCtx.units, total:testCtx.results.length, ok:sc.ok, score:sc.score, wrong:wrong.map(function(r){ return r.ch; })});
+    save();
+  }
+  el("btn-retest").style.display = wrong.length? "" : "none";
+  el("btn-retest").onclick=function(){ startTest([], wrong.map(function(r){ return r.ch; })); };
+}
+
+/* ===== カードずかん ===== */
+var cardsTab="kanji";
+function renderCards(){
+  el("tab-kanji").className="grade-tab"+(cardsTab==="kanji"?" on":"");
+  el("tab-item").className="grade-tab"+(cardsTab==="item"?" on":"");
+  var g=el("cards-grid"); g.innerHTML="";
+  if(cardsTab==="kanji"){
+    el("cards-sum").textContent="かんじカード "+Object.keys(S.cards).length+" / "+ALLK.length+"まい（書き習熟度3で ゲット）";
+    ALLK.forEach(function(k){
+      var has=!!S.cards[k.k];
+      var c=document.createElement("div"); c.className="kcard"+(has?"":" locked");
+      c.innerHTML="<div class='kj'>"+(has? k.k : "？")+"</div><div style='font-size:14px;font-weight:700'>"+(has? k.wr+" "+k.e : "？？？")+"</div>";
+      g.appendChild(c);
+    });
+  }else{
+    var owned=ITEMS.filter(function(it){ return S.items[it.id]; }).length;
+    el("cards-sum").textContent="アイテム "+owned+" / "+ITEMS.length+"しゅるい（ミッションで ゲット）";
+    ITEMS.forEach(function(it){
+      var n=S.items[it.id]||0;
+      var c=document.createElement("div"); c.className="itemcell";
+      if(n>0) c.innerHTML="<div class='ie'>"+it.e+"</div><div class='in'>"+it.n+(n>1?" ×"+n:"")+"</div><div class='ir'>"+stars(it.r)+"</div>";
+      else c.innerHTML="<div class='ie'>❔</div><div class='in'>？？？</div><div class='ir'>"+stars(it.r)+"</div>";
+      g.appendChild(c);
+    });
+  }
+  show("scr-cards");
+}
+
+/* ===== 保護者画面 ===== */
+function b64encode(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64decode(str){ return decodeURIComponent(escape(atob(str.trim()))); }
+function renderParent(){
+  var b=el("parent-body"); b.innerHTML="";
+  var days=Object.keys(S.days).length;
+  var c1=document.createElement("div"); c1.className="card";
+  var html="<h3 style='margin:4px 0'>単元ごとの習熟度</h3><table><tr><th>単元</th><th>読み（段階別）</th><th>書き（段階別）</th></tr>";
+  GRADES[0].units.forEach(function(u,i){
+    var rc=[0,0,0,0,0], wc=[0,0,0,0,0];
+    ALLK.filter(function(k){ return k.u===i; }).forEach(function(k){ var st=ks(k.k); rc[st.rm]++; wc[st.wm]++; });
+    html+="<tr><td>"+(i+1)+". "+u.name+"</td><td>"+rc.map(function(n,j){ return j+":"+n; }).join(" ")+"</td><td>"+wc.map(function(n,j){ return j+":"+n; }).join(" ")+"</td></tr>";
+  });
+  html+="</table><p style='font-size:14px;color:#8a7455'>段階：0未習 1なぞり 2見て書く 3見ないで書く 4テスト合格（読みは正解回数で進行）／ 学習日数 "+days+"日・総正解 "+S.totalOk+"</p>";
+  c1.innerHTML=html; b.appendChild(c1);
+  var weak=ALLK.map(function(k){ return {k:k.k, miss:ks(k.k).miss}; }).filter(function(x){ return x.miss>0; }).sort(function(a,b2){ return b2.miss-a.miss; }).slice(0,10);
+  var c2=document.createElement("div"); c2.className="card";
+  c2.innerHTML="<h3 style='margin:4px 0'>苦手リスト（間違い回数順）</h3>"+(weak.length? weak.map(function(x){ return "<span style='font-family:Klee One,serif;font-size:30px;margin:0 6px'>"+x.k+"</span>("+x.miss+")"; }).join("") : "まだ間違いの記録はありません。");
+  b.appendChild(c2);
+  var c3=document.createElement("div"); c3.className="card";
+  var th="<h3 style='margin:4px 0'>テスト履歴</h3>";
+  if(S.tests.length){ th+="<table><tr><th>日付</th><th>範囲</th><th>点数</th><th>間違い</th></tr>"+S.tests.slice(-10).reverse().map(function(t){ return "<tr><td>"+t.date+"</td><td>"+(t.units&&t.units.length? t.units.map(function(u){ return u+1; }).join(",") : "再テスト")+"</td><td>"+t.score+"点（"+t.ok+"/"+t.total+"）</td><td>"+(t.wrong||[]).join(" ")+"</td></tr>"; }).join("")+"</table>"; }
+  else th+="まだテストの記録はありません。";
+  c3.innerHTML=th; b.appendChild(c3);
+  var c4=document.createElement("div"); c4.className="card";
+  var warn="";
+  if(!S.lastExport) warn="<div class='warn'>記録コードがまだ書き出されていません。端末変更に備えて書き出しておきましょう。</div>";
+  else{
+    var diff=Math.floor((new Date(todayStr())-new Date(S.lastExport))/86400000);
+    if(diff>=30) warn="<div class='warn'>最後の書き出しから"+diff+"日空いています。記録コードの更新をおすすめします。</div>";
+  }
+  c4.innerHTML="<h3 style='margin:4px 0'>記録コード（保存・移行）</h3>"+warn+"<p style='font-size:14px;color:#8a7455'>最後に書き出した日："+(S.lastExport||"なし")+"</p><textarea id='export-code' readonly></textarea>";
+  b.appendChild(c4);
+  var row=document.createElement("div"); row.className="row";
+  row.appendChild(mkBtn("記録コードを書き出す", function(){
+    S.lastExport=todayStr(); save();
+    el("export-code").value=b64encode(JSON.stringify(S));
+    renderParent(); el("export-code").value=b64encode(JSON.stringify(S));
+  }, "blue"));
+  row.appendChild(mkBtn("コピー", function(){
+    var ta=el("export-code"); if(!ta.value){ alert("先に書き出してください"); return; }
+    ta.select(); try{ navigator.clipboard.writeText(ta.value); }catch(e){ document.execCommand("copy"); }
+    alert("コピーしました");
+  }, "gray"));
+  c4.appendChild(row);
+  var c5=document.createElement("div"); c5.className="card";
+  c5.innerHTML="<h3 style='margin:4px 0'>記録コードを読み込む</h3><textarea id='import-code' placeholder='記録コードを貼り付けてください'></textarea>";
+  var row2=document.createElement("div"); row2.className="row";
+  row2.appendChild(mkBtn("読み込む（現在の記録を上書き）", function(){
+    try{
+      var data=JSON.parse(b64decode(el("import-code").value));
+      S=migrate(data); save(); renderParent(); alert("読み込みました");
+    }catch(e){ alert("読み込めませんでした。コードを確認してください。"); }
+  }, "pink"));
+  c5.appendChild(row2); b.appendChild(c5);
+  show("scr-parent");
+}
+
+/* ===== 初期化 ===== */
+el("btn-mission").onclick=startMission;
+el("btn-test").onclick=renderTestSetup;
+el("btn-cards").onclick=function(){ renderCards(); };
+el("btn-test-start").onclick=function(){
+  var sel=[]; document.querySelectorAll("#test-units input:checked").forEach(function(cb){ sel.push(Number(cb.value)); });
+  startTest(sel);
+};
+el("test-quit").onclick=renderHome;
+el("tab-kanji").onclick=function(){ cardsTab="kanji"; renderCards(); };
+el("tab-item").onclick=function(){ cardsTab="item"; renderCards(); };
+document.querySelectorAll("[data-home]").forEach(function(b){ b.onclick=renderHome; });
+(function(){
+  var t=null; var btn=el("btn-parent");
+  btn.addEventListener("pointerdown", function(){ t=setTimeout(function(){ renderParent(); }, 3000); });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){ btn.addEventListener(ev, function(){ clearTimeout(t); }); });
+})();
+renderHome();
+</script>
+</body>
+</html>
