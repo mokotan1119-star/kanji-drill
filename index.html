@@ -344,13 +344,32 @@ function Pad(canvas, opts){
   };
 }
 function glyphBox(size){ return {x:size*0.09, y:size*0.09, w:size*0.82, h:size*0.82}; }
+var GLYPH_CACHE={};
+var FONT_READY=false;
+if(document.fonts && document.fonts.load){ document.fonts.load('600 100px "Klee One"').then(function(){ FONT_READY=true; GLYPH_CACHE={}; }); }
+else FONT_READY=true;
+function glyphShift(ch){
+  if(GLYPH_CACHE[ch]) return GLYPH_CACHE[ch];
+  var shift={dx:0, dy:0};
+  try{
+    var N=200; var c=document.createElement("canvas"); c.width=N; c.height=N; var x=c.getContext("2d");
+    x.font='600 '+(N*0.82*0.98)+'px "Klee One", serif'; x.textAlign="center"; x.textBaseline="middle";
+    x.fillStyle="#000"; x.fillText(ch, N/2, N/2);
+    var img=x.getImageData(0,0,N,N).data; var minx=N,miny=N,maxx=-1,maxy=-1;
+    for(var yy=0;yy<N;yy++) for(var xx=0;xx<N;xx++){ if(img[(yy*N+xx)*4+3]>40){ if(xx<minx)minx=xx; if(xx>maxx)maxx=xx; if(yy<miny)miny=yy; if(yy>maxy)maxy=yy; } }
+    if(maxx>=0){ shift.dx=((minx+maxx)/2-N/2)/N; shift.dy=((miny+maxy)/2-N/2)/N; }
+  }catch(e){}
+  if(FONT_READY) GLYPH_CACHE[ch]=shift;
+  return shift;
+}
 function drawGlyph(ctx, ch, size, color){
   var b=glyphBox(size);
+  var s=glyphShift(ch);
   ctx.save(); ctx.fillStyle=color; ctx.textAlign="center"; ctx.textBaseline="middle";
   ctx.font='600 '+(b.h*0.98)+'px "Klee One", serif';
-  ctx.fillText(ch, b.x+b.w/2, b.y+b.h/2+size*0.02); ctx.restore();
+  ctx.fillText(ch, b.x+b.w/2-s.dx*size, b.y+b.h/2-s.dy*size); ctx.restore();
 }
-function dotPos(kd, i, size){ var b=glyphBox(size); var st=kd.st[i]; return {x:b.x+st[0]*b.w, y:b.y+st[1]*b.h}; }
+function dotPos(kd, i, size){ var b=glyphBox(size); var st=kd.st[i]; var s=glyphShift(kd.k); return {x:b.x+st[0]*b.w-s.dx*size, y:b.y+st[1]*b.h-s.dy*size}; }
 function drawDots(ctx, ch, size, done){
   var kd=KMAP[ch];
   for(var i=0;i<kd.s;i++){
