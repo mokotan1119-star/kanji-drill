@@ -697,11 +697,8 @@ function judgePractice(pad, stage){
     btns.appendChild(mkBtn("おわり", function(){ learnDone(false); }, "gray"));
   }
   if(sc.verdict==="pass") pass();
-  else if(sc.verdict==="ambig"){
-    el("learn-msg").textContent="おてほんと みくらべてみよう。かけたかな？";
-    btns.appendChild(mkBtn("かけた！", pass, "green"));
-    btns.appendChild(mkBtn("もういちど", function(){ retry(); }));
-  }else retry();
+  else if(sc.verdict==="ambig") retry("おしい！ おてほんと みくらべて もういちど かいてみよう。");
+  else retry();
 }
 
 /* ===== ひらがな手書き（読み問題） ===== */
@@ -779,8 +776,9 @@ function scoreKana(ch, strokes, padSize){
   var cover=mTot?hit/mTot:0, ex=uTot?extra/uTot:1;
   var need=KANA_S[ch]||0, diff=Math.abs(strokes.length-need);
   var verdict="ng";
-  if(cover>=0.30 && ex<=0.62) verdict = diff>=3 ? "ambig" : "ok";
-  else if(cover>=0.18) verdict="ambig";
+  if(cover>=0.26 && ex<=0.66) verdict = diff>=3 ? "ambig" : "ok";
+  else if(diff===0 && cover>=0.22 && ex<=0.70) verdict="ok";
+  else if(cover>=0.15) verdict="ambig";
   return {verdict:verdict, cover:cover, extra:ex};
 }
 function judgeKanaWord(reading, pads){
@@ -845,9 +843,9 @@ function startRead(ch, from, onDone){
       else if(from==="unit"){ renderUnit(); show("scr-unit"); } else renderHome();
     }));
   }
-  function finishNg(){
+  function finishNg(near){
     srsWrong(ch); save();
-    el("read-msg").innerHTML="🌱 せいかいは 「<span style='font-family:Klee One,serif;font-size:26px'>"+correctR+"</span>」 だよ。おてほんを みて かいてみよう。";
+    el("read-msg").innerHTML=(near?"🌱 おしい！":"🌱")+" せいかいは 「<span style='font-family:Klee One,serif;font-size:26px'>"+correctR+"</span>」 だよ。おてほんを みて かいてみよう。";
     btns.innerHTML="";
     btns.appendChild(mkBtn("もういちど かく", function(){ startRead(ch, from, onDone); }));
     btns.appendChild(mkBtn("おわり", function(){
@@ -863,12 +861,7 @@ function startRead(ch, from, onDone){
     judged=true;
     var res=judgeKanaWord(correctR, kb.pads);
     if(res.verdict==="ok") finishOk();
-    else if(res.verdict==="ambig"){
-      el("read-msg").innerHTML="おてほん「<span style='font-family:Klee One,serif;font-size:26px'>"+correctR+"</span>」と みくらべてみよう。あっていたかな？";
-      btns.innerHTML="";
-      btns.appendChild(mkBtn("あってた！", finishOk, "green"));
-      btns.appendChild(mkBtn("まちがえた", finishNg, "pink"));
-    }else finishNg();
+    else finishNg(res.verdict==="ambig");
   }, "green"));
 }
 /* ===== きょうのミッション ===== */
