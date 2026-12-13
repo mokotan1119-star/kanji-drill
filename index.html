@@ -431,14 +431,14 @@ function dotPosRaw(kd, i, size){
       var run=0;
       for(var s2=1;s2<=60;s2++){ if(inkAt(xx+dx*s2, yy+dy*s2)) run=s2; else if(s2-run>3) break; }
       if(run>=8){
-        var tscore=-dist*3-perp*2+Math.min(run,30)*0.3;
+        var tscore=-dist*3-perp*2+Math.min(run,30)*0.8;
         if(tscore>bestProj){ bestProj=tscore; best={x:xx,y:yy}; }
       }
     }
   }
   if(!best) best=fb;
   if(!best) return P;
-  var tx=best.x+dx*3, ty=best.y+dy*3;
+  var tx=best.x+dx*4, ty=best.y+dy*4;
   var px2=-dy, py2=dx;
   var eA=null, eB=null;
   for(var s=-1;s>=-26;s--){ if(!inkAt(tx+px2*s, ty+py2*s)){ eA=s+1; break; } }
@@ -455,26 +455,30 @@ function drawDots(ctx, ch, size, done){
   var r=Math.max(11,size*0.032);
   var pts=[];
   for(var i=0;i<kd.s;i++) pts.push(dotPos(kd,i,size));
-  var minD=r*1.9, cx=size/2, cy=size/2;
+  var minD=r*1.35, cx=size/2, cy=size/2;
+  function strokeDir(idx){
+    var sta=kd.st[idx];
+    var ox, oy;
+    if(sta && sta.length>=4 && kd.kb){
+      var L2=glyphLayout(kd.k, size);
+      var kbw2=(kd.kb[2]+0.08)-(kd.kb[0]-0.08), kbh2=(kd.kb[3]+0.08)-(kd.kb[1]-0.08);
+      var iw2=L2.inkBox?L2.inkBox.w:size*0.82, ih2=L2.inkBox?L2.inkBox.h:size*0.82;
+      ox=sta[2]*(iw2/kbw2); oy=sta[3]*(ih2/kbh2);
+    } else { ox=pts[idx].x-cx; oy=pts[idx].y-cy; }
+    var on=Math.hypot(ox,oy);
+    if(on<1){ ox=1; oy=0; on=1; }
+    return {x:ox/on, y:oy/on};
+  }
   for(var pass=0;pass<3;pass++){
     for(var a=1;a<pts.length;a++){
       for(var b2=0;b2<a;b2++){
         var ddx=pts[a].x-pts[b2].x, ddy=pts[a].y-pts[b2].y;
         var dist=Math.hypot(ddx,ddy);
         if(dist<minD){
-          var sta=kd.st[a];
-          var ox, oy;
-          if(sta && sta.length>=4 && kd.kb){
-            var L2=glyphLayout(kd.k, size);
-            var kbw2=(kd.kb[2]+0.08)-(kd.kb[0]-0.08), kbh2=(kd.kb[3]+0.08)-(kd.kb[1]-0.08);
-            var iw2=L2.inkBox?L2.inkBox.w:size*0.82, ih2=L2.inkBox?L2.inkBox.h:size*0.82;
-            ox=sta[2]*(iw2/kbw2); oy=sta[3]*(ih2/kbh2);
-          } else { ox=pts[a].x-cx; oy=pts[a].y-cy; }
-          var on=Math.hypot(ox,oy);
-          if(on<1){ ox=ddx; oy=ddy; on=Math.hypot(ox,oy)||1; }
-          ox/=on; oy/=on;
-          var push=(minD-dist)+2;
-          pts[a]={x:pts[a].x+ox*push, y:pts[a].y+oy*push};
+          var push=((minD-dist)+2)/2;
+          var da=strokeDir(a), db=strokeDir(b2);
+          pts[a]={x:pts[a].x+da.x*push, y:pts[a].y+da.y*push};
+          pts[b2]={x:pts[b2].x+db.x*push, y:pts[b2].y+db.y*push};
         }
       }
     }
