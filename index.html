@@ -360,7 +360,7 @@ function glyphInk(ch){
     x.fillStyle="#000"; x.fillText(ch, N/2, N/2);
     var img=x.getImageData(0,0,N,N).data; var minx=N,miny=N,maxx=-1,maxy=-1;
     mask=new Uint8Array(N*N);
-    for(var yy=0;yy<N;yy++) for(var xx=0;xx<N;xx++){ if(img[(yy*N+xx)*4+3]>40){ mask[yy*N+xx]=1; if(xx<minx)minx=xx; if(xx>maxx)maxx=xx; if(yy<miny)miny=yy; if(yy>maxy)maxy=yy; } }
+    for(var yy=0;yy<N;yy++) for(var xx=0;xx<N;xx++){ if(img[(yy*N+xx)*4+3]>90){ mask[yy*N+xx]=1; if(xx<minx)minx=xx; if(xx>maxx)maxx=xx; if(yy<miny)miny=yy; if(yy>maxy)maxy=yy; } }
     if(maxx>=0) ink={x0:minx/N, y0:miny/N, x1:(maxx+1)/N, y1:(maxy+1)/N};
   }catch(e){}
   if(FONT_READY) GLYPH_CACHE[ch]={ink:ink, mask:mask};
@@ -409,7 +409,7 @@ function dotPosRaw(kd, i, size){
   var mx=mx0+fx*mw, my=my0+fy*mh;
   var dx=st[2]*(mw/kbw), dy=st[3]*(mh/kbh);
   var dn=Math.hypot(dx,dy); if(dn===0) return P; dx/=dn; dy/=dn;
-  var R=42, PERP=20, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
+  var R=42, PERP=24, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
   function inkAt(px,py){ px=Math.round(px); py=Math.round(py); if(px<0||py<0||px>=N||py>=N) return 0; return mask[py*N+px]; }
   var xLo=Math.max(0,Math.floor(mx-R)), xHi=Math.min(N-1,Math.ceil(mx+R));
   var yLo=Math.max(0,Math.floor(my-R)), yHi=Math.min(N-1,Math.ceil(my+R));
@@ -420,26 +420,39 @@ function dotPosRaw(kd, i, size){
     var proj=vx*dx+vy*dy;
     var perp=Math.abs(vx*(-dy)+vy*dx);
     if(perp>PERP) continue;
-    var score=proj+perp*2;
-    if(score<fbScore){ fbScore=score; fb={x:xx,y:yy}; }
+    var dist=Math.hypot(vx,vy);
+    if(inkAt(xx+dx*8, yy+dy*8)){
+      var score=Math.abs(proj)+perp*2+dist*0.5;
+      if(score<fbScore){ fbScore=score; fb={x:xx,y:yy}; }
+    }
     var isTip = inkAt(xx+dx*5, yy+dy*5) && !inkAt(xx-dx*4, yy-dy*4);
     if(isTip){
       var run=0;
       for(var s2=1;s2<=60;s2++){ if(inkAt(xx+dx*s2, yy+dy*s2)) run=s2; else if(s2-run>3) break; }
-      var tscore=run*2-proj;
-      if(tscore>bestProj){ bestProj=tscore; best={x:xx,y:yy}; }
+      if(run>=8){
+        var tscore=run*1.5-proj-perp*3-dist*2;
+        if(tscore>bestProj){ bestProj=tscore; best={x:xx,y:yy}; }
+      }
     }
   }
   if(!best) best=fb;
   if(!best) return P;
-  var tx=best.x+dx*4, ty=best.y+dy*4;
+  var tx=best.x+dx*6, ty=best.y+dy*6;
   var px2=-dy, py2=dx;
-  var sMin=null, sMax=null;
-  for(var s=-22;s<=22;s++){
-    if(inkAt(tx+px2*s, ty+py2*s)){ if(sMin===null) sMin=s; sMax=s; }
-    else if(sMin!==null && s>0) break;
+  var runs=[], curS=null;
+  for(var s=-40;s<=40;s++){
+    if(inkAt(tx+px2*s, ty+py2*s)){ if(curS===null) curS=s; }
+    else if(curS!==null){ runs.push([curS,s-1]); curS=null; }
   }
-  if(sMin!==null){ var sc=(sMin+sMax)/2; tx+=px2*sc; ty+=py2*sc; }
+  if(curS!==null) runs.push([curS,40]);
+  if(runs.length){
+    var run=runs[0], bd=1e9;
+    runs.forEach(function(rn){ var d = (0<rn[0]) ? rn[0] : (0>rn[1] ? -rn[1] : 0); if(d<bd){ bd=d; run=rn; } });
+    var sc;
+    if(run[1]-run[0]<=34) sc=(run[0]+run[1])/2;
+    else sc = (0-run[0] < run[1]-0) ? run[0]+10 : run[1]-10;
+    tx+=px2*sc; ty+=py2*sc;
+  }
   return {x:L.inkBox.x+(tx-mx0)/mw*L.inkBox.w, y:L.inkBox.y+(ty-my0)/mh*L.inkBox.h};
 }
 function drawDots(ctx, ch, size, done){
