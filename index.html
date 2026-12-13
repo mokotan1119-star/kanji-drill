@@ -309,19 +309,19 @@ function Pad(canvas, opts){
     strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
     if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
   }
-  var activeSrc=null;
+  var activeSrc=null, activePtrId=null, activeTouchId=null;
   function segDraw(p){ var n=cur.length; if(n<2) return; ctx.strokeStyle="#333"; ctx.lineWidth=Math.max(5,size*0.016); ctx.beginPath(); ctx.moveTo(cur[n-2].x,cur[n-2].y); ctx.lineTo(p.x,p.y); ctx.stroke(); }
-  function beginStroke(p,src){ if(drawing) endStroke(); activeSrc=src; drawing=true; cur=[p]; }
+  function beginStroke(p,src){ activeSrc=src; drawing=true; cur=[p]; }
   function moveStroke(p){ cur.push(p); segDraw(p); }
-  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); if(activeSrc==="touch") return; try{canvas.setPointerCapture(e.pointerId);}catch(err){} beginStroke(pos(e),"ptr"); });
-  canvas.addEventListener("pointermove", function(e){ if(activeSrc==="touch") return; if(!drawing){ if(e.buttons>0 || (e.pressure&&e.pressure>0)) beginStroke(pos(e),"ptr"); else return; } var evs=(e.getCoalescedEvents?e.getCoalescedEvents():null); if(evs&&evs.length) evs.forEach(function(ev){ moveStroke(pos(ev)); }); else moveStroke(pos(e)); });
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); if(activePtrId!==null||activeSrc==="touch") return; if(e.pointerType==="touch" && e.width>55) return; activePtrId=e.pointerId; try{canvas.setPointerCapture(e.pointerId);}catch(err){} beginStroke(pos(e),"ptr"); });
+  canvas.addEventListener("pointermove", function(e){ if(activeSrc==="touch") return; if(activePtrId===null){ if(e.buttons>0 || (e.pressure&&e.pressure>0)){ if(e.pointerType==="touch" && e.width>55) return; activePtrId=e.pointerId; beginStroke(pos(e),"ptr"); } else return; } if(e.pointerId!==activePtrId) return; var evs=(e.getCoalescedEvents?e.getCoalescedEvents():null); if(evs&&evs.length) evs.forEach(function(ev){ moveStroke(pos(ev)); }); else moveStroke(pos(e)); });
   function tpos2(t){ var r=canvas.getBoundingClientRect(); return {x:t.clientX-r.left, y:t.clientY-r.top}; }
-  canvas.addEventListener("touchstart", function(e){ if(activeSrc==="ptr") return; e.preventDefault(); beginStroke(tpos2(e.changedTouches[0]),"touch"); }, {passive:false});
-  canvas.addEventListener("touchmove", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); moveStroke(tpos2(e.changedTouches[0])); }, {passive:false});
-  canvas.addEventListener("touchend", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); endStroke(); }, {passive:false});
+  canvas.addEventListener("touchstart", function(e){ if(activeSrc!==null) return; if(e.targetTouches.length>1) return; e.preventDefault(); var t=e.changedTouches[0]; activeTouchId=t.identifier; beginStroke(tpos2(t),"touch"); }, {passive:false});
+  canvas.addEventListener("touchmove", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i]; if(t.identifier===activeTouchId) moveStroke(tpos2(t)); } }, {passive:false});
+  canvas.addEventListener("touchend", function(e){ if(activeSrc!=="touch") return; for(var i=0;i<e.changedTouches.length;i++){ if(e.changedTouches[i].identifier===activeTouchId){ e.preventDefault(); endStroke(); } } }, {passive:false});
   canvas.addEventListener("touchcancel", function(e){ if(activeSrc!=="touch") return; endStroke(); }, {passive:false});
   function endStroke(){
-    if(!drawing) return; drawing=false; activeSrc=null;
+    if(!drawing) return; drawing=false; activeSrc=null; activePtrId=null; activeTouchId=null;
     if(cur && cur.length>1 && pathLen(cur)>=5){
       if(opts.traceKanji){
         var kd=KMAP[opts.traceKanji]; var idx=strokes.length;
@@ -340,9 +340,10 @@ function Pad(canvas, opts){
     }
     cur=null; redraw();
   }
-  canvas.addEventListener("pointerup", endStroke);
-  canvas.addEventListener("pointercancel", endStroke);
-  canvas.addEventListener("lostpointercapture", endStroke);
+  function endPtr(e){ if(activePtrId!==null && e.pointerId!==activePtrId) return; endStroke(); }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("lostpointercapture", endPtr);
   registerPad({redraw:redraw});
   redraw();
   return {
@@ -722,20 +723,21 @@ function KanaPad(canvas, size, onEnd){
     strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
     if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
   }
-  var activeSrc=null;
+  var activeSrc=null, activePtrId=null, activeTouchId=null;
   function segDraw(p){ var n=cur.length; if(n<2) return; ctx.strokeStyle="#333"; ctx.lineWidth=Math.max(4,size*0.045); ctx.beginPath(); ctx.moveTo(cur[n-2].x,cur[n-2].y); ctx.lineTo(p.x,p.y); ctx.stroke(); }
-  function begin(p,src){ if(drawing) end(); activeSrc=src; drawing=true; cur=[p]; }
+  function begin(p,src){ activeSrc=src; drawing=true; cur=[p]; }
   function moveStroke(p){ cur.push(p); segDraw(p); }
-  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); if(activeSrc==="touch") return; try{canvas.setPointerCapture(e.pointerId);}catch(err){} begin(pos(e),"ptr"); });
-  canvas.addEventListener("pointermove", function(e){ e.preventDefault(); if(activeSrc==="touch") return; if(!drawing){ if(e.buttons>0 || (e.pressure&&e.pressure>0)) begin(pos(e),"ptr"); else return; } var evs=(e.getCoalescedEvents?e.getCoalescedEvents():null); if(evs&&evs.length) evs.forEach(function(ev){ moveStroke(pos(ev)); }); else moveStroke(pos(e)); });
-  function end(){ if(!drawing) return; drawing=false; activeSrc=null; if(cur && cur.length>1 && pathLen(cur)>=3){ strokes.push(cur); if(onEnd) onEnd(); } cur=null; redraw(); }
-  canvas.addEventListener("pointerup", end);
-  canvas.addEventListener("pointercancel", end);
-  canvas.addEventListener("lostpointercapture", end);
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); if(activePtrId!==null||activeSrc==="touch") return; if(e.pointerType==="touch" && e.width>55) return; activePtrId=e.pointerId; try{canvas.setPointerCapture(e.pointerId);}catch(err){} begin(pos(e),"ptr"); });
+  canvas.addEventListener("pointermove", function(e){ e.preventDefault(); if(activeSrc==="touch") return; if(activePtrId===null){ if(e.buttons>0 || (e.pressure&&e.pressure>0)){ if(e.pointerType==="touch" && e.width>55) return; activePtrId=e.pointerId; begin(pos(e),"ptr"); } else return; } if(e.pointerId!==activePtrId) return; var evs=(e.getCoalescedEvents?e.getCoalescedEvents():null); if(evs&&evs.length) evs.forEach(function(ev){ moveStroke(pos(ev)); }); else moveStroke(pos(e)); });
+  function end(){ if(!drawing) return; drawing=false; activeSrc=null; activePtrId=null; activeTouchId=null; if(cur && cur.length>1 && pathLen(cur)>=3){ strokes.push(cur); if(onEnd) onEnd(); } cur=null; redraw(); }
+  function endPtr(e){ if(activePtrId!==null && e.pointerId!==activePtrId) return; end(); }
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("lostpointercapture", endPtr);
   function tpos(t){ var r=canvas.getBoundingClientRect(); return {x:t.clientX-r.left, y:t.clientY-r.top}; }
-  canvas.addEventListener("touchstart", function(e){ if(activeSrc==="ptr") return; e.preventDefault(); begin(tpos(e.changedTouches[0]),"touch"); }, {passive:false});
-  canvas.addEventListener("touchmove", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); moveStroke(tpos(e.changedTouches[0])); }, {passive:false});
-  canvas.addEventListener("touchend", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); end(); }, {passive:false});
+  canvas.addEventListener("touchstart", function(e){ if(activeSrc!==null) return; if(e.targetTouches.length>1) return; e.preventDefault(); var t=e.changedTouches[0]; activeTouchId=t.identifier; begin(tpos(t),"touch"); }, {passive:false});
+  canvas.addEventListener("touchmove", function(e){ if(activeSrc!=="touch") return; e.preventDefault(); for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i]; if(t.identifier===activeTouchId) moveStroke(tpos(t)); } }, {passive:false});
+  canvas.addEventListener("touchend", function(e){ if(activeSrc!=="touch") return; for(var i=0;i<e.changedTouches.length;i++){ if(e.changedTouches[i].identifier===activeTouchId){ e.preventDefault(); end(); } } }, {passive:false});
   canvas.addEventListener("touchcancel", function(e){ if(activeSrc!=="touch") return; end(); }, {passive:false});
   registerPad({redraw:redraw});
   redraw();
@@ -806,7 +808,7 @@ function buildKanaBoxes(container, reading){
       if(sel===i && i+1<n && pads[i].count()===need && pads[i+1].count()===0) select(i+1);
     });
     pads.push(pad);
-    box.addEventListener("pointerdown", function(){ select(i); });
+    box.addEventListener("pointerdown", function(e){ if(e.isPrimary===false) return; if(e.pointerType==="touch" && e.width>55) return; select(i); });
   });
   container.appendChild(wrap);
   var hint=document.createElement("div"); hint.className="kana-hint";
