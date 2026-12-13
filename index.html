@@ -309,8 +309,8 @@ function Pad(canvas, opts){
     strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
     if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
   }
-  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing=true; cur=[pos(e)]; redraw(); });
-  canvas.addEventListener("pointermove", function(e){ if(!drawing) return; cur.push(pos(e)); redraw(); });
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); try{canvas.setPointerCapture(e.pointerId);}catch(err){} drawing=true; cur=[pos(e)]; redraw(); });
+  canvas.addEventListener("pointermove", function(e){ if(!drawing){ if(e.buttons>0){ drawing=true; cur=[pos(e)]; } else return; } cur.push(pos(e)); redraw(); });
   function endStroke(){
     if(!drawing) return; drawing=false;
     if(cur && cur.length>1){
@@ -333,6 +333,7 @@ function Pad(canvas, opts){
   }
   canvas.addEventListener("pointerup", endStroke);
   canvas.addEventListener("pointercancel", endStroke);
+  canvas.addEventListener("lostpointercapture", endStroke);
   registerPad({redraw:redraw});
   redraw();
   return {
@@ -711,11 +712,12 @@ function KanaPad(canvas, size, onEnd){
     strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); });
     if(cur){ ctx.beginPath(); cur.forEach(function(p,i){ if(i===0)ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y); }); ctx.stroke(); }
   }
-  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); try{canvas.setPointerCapture(e.pointerId);}catch(err){} drawing=true; cur=[pos(e)]; redraw(); });
-  canvas.addEventListener("pointermove", function(e){ if(!drawing) return; e.preventDefault(); cur.push(pos(e)); redraw(); });
+  canvas.addEventListener("pointerdown", function(e){ e.preventDefault(); try{canvas.setPointerCapture(e.pointerId);}catch(err){} if(drawing && cur && cur.length>1) strokes.push(cur); drawing=true; cur=[pos(e)]; redraw(); });
+  canvas.addEventListener("pointermove", function(e){ e.preventDefault(); if(!drawing){ if(e.buttons>0){ drawing=true; cur=[pos(e)]; } else return; } cur.push(pos(e)); redraw(); });
   function end(){ if(!drawing) return; drawing=false; if(cur && cur.length>1){ strokes.push(cur); if(onEnd) onEnd(); } cur=null; redraw(); }
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("lostpointercapture", end);
   registerPad({redraw:redraw});
   redraw();
   return { strokes:function(){ return strokes; }, count:function(){ return strokes.length; },
