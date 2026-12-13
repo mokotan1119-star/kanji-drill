@@ -409,7 +409,7 @@ function dotPosRaw(kd, i, size){
   var mx=mx0+fx*mw, my=my0+fy*mh;
   var dx=st[2]*(mw/kbw), dy=st[3]*(mh/kbh);
   var dn=Math.hypot(dx,dy); if(dn===0) return P; dx/=dn; dy/=dn;
-  var R=36, PERP=15, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
+  var R=42, PERP=20, best=null, bestProj=-1e9, fb=null, fbScore=1e9;
   function inkAt(px,py){ px=Math.round(px); py=Math.round(py); if(px<0||py<0||px>=N||py>=N) return 0; return mask[py*N+px]; }
   var xLo=Math.max(0,Math.floor(mx-R)), xHi=Math.min(N-1,Math.ceil(mx+R));
   var yLo=Math.max(0,Math.floor(my-R)), yHi=Math.min(N-1,Math.ceil(my+R));
@@ -432,7 +432,14 @@ function dotPosRaw(kd, i, size){
   }
   if(!best) best=fb;
   if(!best) return P;
-  var tx=best.x+dx*7, ty=best.y+dy*7;
+  var tx=best.x+dx*4, ty=best.y+dy*4;
+  var px2=-dy, py2=dx;
+  var sMin=null, sMax=null;
+  for(var s=-22;s<=22;s++){
+    if(inkAt(tx+px2*s, ty+py2*s)){ if(sMin===null) sMin=s; sMax=s; }
+    else if(sMin!==null && s>0) break;
+  }
+  if(sMin!==null){ var sc=(sMin+sMax)/2; tx+=px2*sc; ty+=py2*sc; }
   return {x:L.inkBox.x+(tx-mx0)/mw*L.inkBox.w, y:L.inkBox.y+(ty-my0)/mh*L.inkBox.h};
 }
 function drawDots(ctx, ch, size, done){
@@ -447,7 +454,15 @@ function drawDots(ctx, ch, size, done){
         var ddx=pts[a].x-pts[b2].x, ddy=pts[a].y-pts[b2].y;
         var dist=Math.hypot(ddx,ddy);
         if(dist<minD){
-          var ox=pts[a].x-cx, oy=pts[a].y-cy; var on=Math.hypot(ox,oy);
+          var sta=kd.st[a];
+          var ox, oy;
+          if(sta && sta.length>=4 && kd.kb){
+            var L2=glyphLayout(kd.k, size);
+            var kbw2=(kd.kb[2]+0.08)-(kd.kb[0]-0.08), kbh2=(kd.kb[3]+0.08)-(kd.kb[1]-0.08);
+            var iw2=L2.inkBox?L2.inkBox.w:size*0.82, ih2=L2.inkBox?L2.inkBox.h:size*0.82;
+            ox=sta[2]*(iw2/kbw2); oy=sta[3]*(ih2/kbh2);
+          } else { ox=pts[a].x-cx; oy=pts[a].y-cy; }
+          var on=Math.hypot(ox,oy);
           if(on<1){ ox=ddx; oy=ddy; on=Math.hypot(ox,oy)||1; }
           ox/=on; oy/=on;
           var push=(minD-dist)+2;
