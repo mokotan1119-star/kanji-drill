@@ -97,6 +97,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
 .test-startbar{position:sticky;bottom:0;background:rgba(247,243,232,.98);padding:12px 0 calc(18px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e7dfcf}#scr-test-setup{padding-bottom:24px}.test-summary{font-size:18px;font-weight:800;text-align:center}
 .theme-row{display:flex;gap:8px;flex-wrap:wrap}.theme-row .btn{font-size:16px;padding:10px 14px}
 @media(max-width:560px){.stats{gap:6px}.stat b{font-size:23px}.btn{font-size:18px;padding:12px 16px}}
+.mission-start{width:min(520px,92%);font-size:26px;padding:18px 24px}.entrances .btn{filter:saturate(.72) brightness(1.06)}
 </style>
 </head>
 <body>
@@ -107,7 +108,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
     <h2>きょうのミッション</h2>
     <div class="mission-meta" id="mission-meta"></div>
     <div class="garden-mini" id="garden-mini"></div>
-    <div class="row"><button class="btn green" id="btn-mission">はじめる</button></div>
+    <div class="row"><button class="btn green mission-start" id="btn-mission">はじめる</button></div>
   </section>
   <div class="stats" id="tsum"></div>
   <div class="entrances" style="margin-top:12px">
@@ -116,7 +117,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
   </div>
   <h2 class="section-title">学ぶ漢字の学年</h2>
   <div class="grade-tabs" id="grade-tabs"></div>
-  <h2 class="section-title">単元の花壇</h2>
+  <h2 class="section-title">たんげんの 花だん</h2>
   <div id="unit-list"></div>
   <div class="row" style="margin-top:18px">
     <button class="btn gray small" id="btn-parent">おうちの人へ（ながおし）</button>
@@ -130,7 +131,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
 </div>
 
 <div id="scr-learn" class="screen focus-screen">
-  <div class="topbar"><button class="btn gray small" id="learn-back">← もどる</button><div class="prog" id="learn-prog"></div><span></span></div>
+  <div class="topbar"><button class="btn gray small" id="learn-back">← やめる</button><div class="prog" id="learn-prog"></div><span></span></div>
   <div class="prompt" id="learn-prompt"></div>
   <div class="modelbox" id="learn-model"></div>
   <canvas class="pad" id="learn-pad"></canvas>
@@ -139,7 +140,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
 </div>
 
 <div id="scr-read" class="screen focus-screen">
-  <div class="topbar"><button class="btn gray small" id="read-back">← もどる</button><div class="prog" id="read-prog"></div><span></span></div>
+  <div class="topbar"><button class="btn gray small" id="read-back">← やめる</button><div class="prog" id="read-prog"></div><span></span></div>
   <div class="bigk" id="read-k"></div>
   <div class="prompt" id="read-prompt">この かんじの よみは どれかな？</div>
   <div class="choices" id="read-choices"></div>
@@ -154,7 +155,7 @@ body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,b
 
 <div id="scr-test-setup" class="screen">
   <div class="topbar"><button class="btn gray small" data-home>← ホーム</button><h2 style="margin:4px 0">テストの はんい</h2><span></span></div>
-  <p class="sub">テストに いれる たんげんを えらんでね（50もん形式）</p>
+  <p class="sub">テストに いれる たんげんを えらんでね（えらんだ はんいから 出るよ）</p>
   <div class="card" id="test-units"></div>
   <div class="test-startbar"><div class="test-summary" id="test-summary"></div><button class="btn blue" id="btn-test-start">テストをはじめる</button></div>
 </div>
@@ -604,10 +605,10 @@ function renderHome(){
   var missionTotal=Math.min(10, ALLK.length), reviewCount=Math.min(missionTotal,dueCount);
   var curU=0; for(var ui=0;ui<GRADES[curG].units.length;ui++){ if(unitProgress(ui)<1){ curU=ui; break; } curU=ui; }
   var freshCount=Math.min(missionTotal-reviewCount, ALLK.filter(function(k){ return k.u===curU && ks(k.k).wm<3; }).length);
-  var otherCount=Math.max(0,missionTotal-reviewCount-freshCount); el("mission-meta").textContent="全"+missionTotal+"問（復習 "+reviewCount+"問・新しい漢字 "+freshCount+"問"+(otherCount?"・おさらい "+otherCount+"問":"")+"）";
+  var otherCount=Math.max(0,missionTotal-reviewCount-freshCount); el("mission-meta").textContent="ぜんぶで "+missionTotal+"もん（ふくしゅう "+reviewCount+"もん・あたらしい かんじ "+freshCount+"もん"+(otherCount?"・おさらい "+otherCount+"もん":"")+"）";
   var plants=Math.max(3,Math.min(9,3+Math.floor(S.totalOk/20)));
   el("garden-mini").innerHTML=gardenArt(plants,38)+"<span>今日も ことばの庭に 水やりしよう</span>";
-  el("tsum").innerHTML="<div class='stat'>"+artImg("calendar")+"<b>"+days+"</b><span>学習した日</span></div><div class='stat'>"+artImg("clover")+"<b>"+S.totalOk+"</b><span>総正解</span></div><div class='stat'>"+artImg("cards")+"<b>"+Object.keys(S.cards).length+"</b><span>漢字カード</span></div>";
+  el("tsum").innerHTML="<div class='stat'>"+artImg("calendar")+"<b>"+days+"</b><span>がくしゅうした日</span></div><div class='stat'>"+artImg("clover")+"<b>"+S.totalOk+"</b><span>せいかい ぜんぶ</span></div><div class='stat'>"+artImg("cards")+"<b>"+Object.keys(S.cards).length+"</b><span>かんじカード</span></div>";
   el("btn-test").innerHTML=artImg("book")+"テスト"; el("btn-cards").innerHTML=artImg("cards")+"カードずかん";
   var gt=el("grade-tabs"); gt.innerHTML="";
   [1,5,6].forEach(function(g){
@@ -676,18 +677,18 @@ function runLearnStage(){
           btns.innerHTML=""; btns.appendChild(mkBtn("つぎへ →", function(){ learnCtx.stage=2; runLearnStage(); }));
         } else el("learn-msg").textContent=n+" / "+kd.s+" かく";
       }});
-    btns.appendChild(mkBtn("かきなおす", function(){ pad.clear(); el("learn-msg").textContent=""; }, "gray")); btns.appendChild(mkBtn("もどす", function(){ pad.restoreClear(); }, "gray"));
+    btns.appendChild(mkBtn("かきなおす", function(){ pad.clear(); el("learn-msg").textContent=""; }, "gray")); btns.appendChild(mkBtn("けしたのを もどす", function(){ pad.restoreClear(); }, "gray"));
   }else if(stage===2){
     el("learn-prompt").innerHTML="② 見て書こう！ 「"+kd.wr+"」";
     var ms=document.createElement("div"); ms.className="model-small"; ms.textContent=ch; model.appendChild(ms);
     var pad2=Pad(el("learn-pad"), {guide:true});
-    btns.appendChild(mkBtn("かきなおす", function(){ pad2.clear(); }, "gray")); btns.appendChild(mkBtn("もどす", function(){ pad2.restoreClear(); }, "gray"));
+    btns.appendChild(mkBtn("かきなおす", function(){ pad2.clear(); }, "gray")); btns.appendChild(mkBtn("けしたのを もどす", function(){ pad2.restoreClear(); }, "gray"));
     btns.appendChild(mkBtn("できた！", function(){ judgePractice(pad2, 2); }, "green"));
   }else{
     var ex3=pickEx(kd);
     el("learn-prompt").innerHTML= ex3 ? "③ 見ないで書こう！<br>"+ex3.s+"<br><span style='font-size:17px;color:#5f6f66'>（"+ex3.r+"）の □に かんじを かこう</span>" : "③ 見ないで書こう！<br><span class='emo'>"+kd.e+"</span> 「"+kd.wr+"」の かんじは？";
     var pad3=Pad(el("learn-pad"), {guide:true});
-    btns.appendChild(mkBtn("かきなおす", function(){ pad3.clear(); }, "gray")); btns.appendChild(mkBtn("もどす", function(){ pad3.restoreClear(); }, "gray"));
+    btns.appendChild(mkBtn("かきなおす", function(){ pad3.clear(); }, "gray")); btns.appendChild(mkBtn("けしたのを もどす", function(){ pad3.restoreClear(); }, "gray"));
     btns.appendChild(mkBtn("できた！", function(){ judgePractice(pad3, 3); }, "green"));
   }
 }
@@ -898,7 +899,7 @@ function startRead(ch, from, onDone, nearCount){
     }, "gray"));
   }
   btns.appendChild(mkBtn("けす", function(){ kb.clearSel(); }, "gray"));
-  btns.appendChild(mkBtn("もどす", function(){ kb.undoSel(); }, "gray"));
+  btns.appendChild(mkBtn("けしたのを もどす", function(){ kb.undoSel(); }, "gray"));
   btns.appendChild(mkBtn("できた！", function(){
     if(judged) return;
     if(kb.pads.some(function(p){ return p.count()===0; })){ el("read-msg").textContent="まだ かいていない マスが あるよ。ぜんぶ かいてから おしてね。"; return; }
@@ -1025,7 +1026,7 @@ function runTestQ(){
     body.appendChild(box);
     var row=document.createElement("div"); row.className="row";
     row.appendChild(mkBtn("けす", function(){ kb.clearSel(); }, "gray"));
-    row.appendChild(mkBtn("もどす", function(){ kb.undoSel(); }, "gray"));
+    row.appendChild(mkBtn("けしたのを もどす", function(){ kb.undoSel(); }, "gray"));
     row.appendChild(mkBtn("できた！", function(){
       var res=judgeKanaWord(correctT, kb.pads);
       if(res.verdict==="ok"){
@@ -1049,7 +1050,7 @@ function runTestQ(){
     var msg=document.createElement("div"); msg.className="msg"; body.appendChild(msg);
     var pad=Pad(cv, {guide:true});
     var row=document.createElement("div"); row.className="row";
-    row.appendChild(mkBtn("かきなおす", function(){ pad.clear(); }, "gray")); row.appendChild(mkBtn("もどす", function(){ pad.restoreClear(); }, "gray"));
+    row.appendChild(mkBtn("かきなおす", function(){ pad.clear(); }, "gray")); row.appendChild(mkBtn("けしたのを もどす", function(){ pad.restoreClear(); }, "gray"));
     row.appendChild(mkBtn("できた！", function(){
       if(pad.count()===0){ msg.textContent="まだ かいてないよ。"; return; }
       var sc=scoreWriting(q.ch, pad.strokes(), pad.size);
@@ -1145,7 +1146,7 @@ function renderCards(){
   el("tab-item").className="grade-tab"+(cardsTab==="item"?" on":"");
   var g=el("cards-grid"); g.innerHTML="";
   if(cardsTab==="kanji"){
-    el("cards-sum").textContent="かんじカード "+Object.keys(S.cards).length+" / "+ALLK.length+"まい（書き習熟度3で ゲット）";
+    el("cards-sum").textContent="かんじカード "+Object.keys(S.cards).length+" / "+ALLK.length+"まい（3かい じょうずに かけたら ゲット）";
     ALLK.forEach(function(k){
       var has=!!S.cards[k.k];
       var c=document.createElement("div"); c.className="kcard"+(has?"":" locked");
