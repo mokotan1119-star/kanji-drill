@@ -31,8 +31,8 @@ h1{font-size:30px;margin:10px 0 4px;text-align:center}
 .grade-tabs{display:flex;gap:8px;justify-content:center;margin:10px 0}
 .grade-tab{border-radius:14px;padding:10px 18px;font-weight:800;font-size:18px;background:#fffdf7;border:3px solid #d8cdb4;cursor:pointer;color:#33413a}
 .grade-tab.on{border-color:#5f8a6b;background:#e6efe4}
-.grade-tab.off{opacity:.5;cursor:default}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}
+.grade-tab.off{opacity:.72;cursor:default;color:#6b6250;background:#f1eadb}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:10px}
 .kcell{background:#fffdf7;border:1px solid #e7dfcf;border-radius:16px;padding:10px 4px 8px;text-align:center;cursor:pointer;box-shadow:0 2px 6px rgba(120,90,40,.12);border:3px solid transparent}
 .kcell .kj{font-family:"Klee One",serif;font-size:52px;line-height:1.15}
 .kcell .rd{font-size:13px;color:#5f6f66}
@@ -65,11 +65,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{border-bottom:1px solid #e7dfcf;padding:6px 4px;text-align:left}
 textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid #d8cdb4;font-size:13px;padding:8px}
 .chk{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:9px 6px;cursor:pointer}
-.chk input{width:26px;height:26px}
+.chk input{width:28px;height:28px;accent-color:#5f8a6b;flex:none}
 .prog{text-align:center;color:#5f6f66;font-weight:700;margin:4px 0}
 .warn{background:#fbf0d2;border:2px solid #d9a441;border-radius:12px;padding:10px 12px;font-weight:700;margin:8px 0}
 .itemcell{background:#fffdf7;border:1px solid #e7dfcf;border-radius:16px;padding:12px 4px;text-align:center;box-shadow:0 2px 6px rgba(120,90,40,.12)}
-.itemcell .ie{font-size:44px}
+.itemcell{overflow:hidden}.itemcell .ie{font-size:34px;white-space:nowrap}
 .itemcell .in{font-size:14px;font-weight:800;margin-top:2px}
 .itemcell .ir{color:#a8731c;font-size:14px}
 .kcard{background:linear-gradient(160deg,#fffdf7,#eef4ea);border:3px solid #a9bfa5;border-radius:16px;padding:10px 4px;text-align:center}
@@ -79,12 +79,12 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid #d8cdb4;
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 .shake{animation:shk .3s}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.topbar>*:first-child{justify-self:start}.topbar>*:nth-child(2){text-align:center}.topbar>*:last-child{justify-self:end}
 .tsum{text-align:center;font-weight:800;font-size:17px;color:#40534a;margin:6px 0}
 #app-header{text-align:center}.garden-mark{color:#4f7d5c;font-weight:800;letter-spacing:.18em;font-size:13px}
 .mission-card{border:2px solid #a9bfa5;background:linear-gradient(160deg,#fffdf7,#edf4e9);padding:18px}
 .mission-card h2{margin:0 0 6px;font-size:26px}.mission-meta{font-size:18px;font-weight:800;color:#40534a}
-.garden-mini{display:flex;align-items:flex-end;gap:4px;min-height:64px;margin:10px 0 2px;padding:8px 10px;background:rgba(95,138,107,.10);border-radius:12px;color:#4f7d5c;font-weight:800;overflow:hidden}.garden-mini img{width:auto;object-fit:contain;flex:none}.garden-mini span{margin-left:6px;padding-bottom:8px}.art-icon{height:38px;width:auto;vertical-align:middle;margin-right:8px}.stat .art-icon{height:36px;margin:0 auto 2px;display:block}.header-leaf{height:30px;width:auto;vertical-align:-8px;margin-right:6px}.locked-art{height:44px;width:auto;display:block;margin:2px auto 0}
+.garden-mini{display:flex;align-items:flex-end;gap:4px;min-height:64px;margin:10px 0 2px;padding:8px 10px;background:rgba(95,138,107,.10);border-radius:12px;color:#4f7d5c;font-weight:800;overflow:hidden}.garden-mini img{width:auto;object-fit:contain;flex:none}.garden-mini span{margin-left:6px;padding-bottom:8px}.art-icon{height:46px;width:auto;vertical-align:middle;margin-right:8px}.stat .art-icon{height:44px;margin:0 auto 2px;display:block}.unit-art{height:42px;width:auto;float:right;margin:-2px 0 0 8px}.grade-leaf{height:22px;width:auto;vertical-align:-5px;margin-right:4px}.header-leaf{height:30px;width:auto;vertical-align:-8px;margin-right:6px}.locked-art{height:44px;width:auto;display:block;margin:2px auto 0}
 .plant{display:inline-block;width:8px;border-radius:8px 8px 2px 2px;background:#5f8a6b;position:relative}.plant:after{content:"";position:absolute;left:4px;top:-7px;width:12px;height:8px;border-radius:12px 2px 12px 2px;background:#87ad8d;transform:rotate(-18deg)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#fffdf7;border:1px solid #e7dfcf;border-radius:16px;padding:12px 4px;text-align:center}.stat b{display:block;font-size:28px}.stat span{font-size:14px;font-weight:800;color:#5f6f66}
 .entrances{display:grid;grid-template-columns:1fr 1fr;gap:10px}.entrances .btn{margin:0;padding:18px 8px}
@@ -94,7 +94,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid #d8cdb4;
 body[data-theme="low"] .mission-card{border-color:#d9a441;background:linear-gradient(160deg,#fffdf7,#f7ecd2)}
 body[data-theme="low"] .garden-mini{background:rgba(217,164,65,.16)}
 body[data-theme="high"] .garden-mini{opacity:.55}body[data-theme="high"] .card,body[data-theme="high"] .stat{box-shadow:none}
-.test-startbar{position:sticky;bottom:12px;background:rgba(247,243,232,.96);padding:10px 0;text-align:center}.test-summary{font-size:18px;font-weight:800;text-align:center}
+.test-startbar{position:sticky;bottom:0;background:rgba(247,243,232,.98);padding:12px 0 calc(18px + env(safe-area-inset-bottom));text-align:center;border-top:1px solid #e7dfcf}#scr-test-setup{padding-bottom:24px}.test-summary{font-size:18px;font-weight:800;text-align:center}
 .theme-row{display:flex;gap:8px;flex-wrap:wrap}.theme-row .btn{font-size:16px;padding:10px 14px}
 @media(max-width:560px){.stats{gap:6px}.stat b{font-size:23px}.btn{font-size:18px;padding:12px 16px}}
 </style>
@@ -604,7 +604,7 @@ function renderHome(){
   var missionTotal=Math.min(10, ALLK.length), reviewCount=Math.min(missionTotal,dueCount);
   var curU=0; for(var ui=0;ui<GRADES[curG].units.length;ui++){ if(unitProgress(ui)<1){ curU=ui; break; } curU=ui; }
   var freshCount=Math.min(missionTotal-reviewCount, ALLK.filter(function(k){ return k.u===curU && ks(k.k).wm<3; }).length);
-  el("mission-meta").textContent="全"+missionTotal+"問（復習 "+reviewCount+"問・新しい漢字 "+freshCount+"問）";
+  var otherCount=Math.max(0,missionTotal-reviewCount-freshCount); el("mission-meta").textContent="全"+missionTotal+"問（復習 "+reviewCount+"問・新しい漢字 "+freshCount+"問"+(otherCount?"・おさらい "+otherCount+"問":"")+"）";
   var plants=Math.max(3,Math.min(9,3+Math.floor(S.totalOk/20)));
   el("garden-mini").innerHTML=gardenArt(plants,38)+"<span>今日も ことばの庭に 水やりしよう</span>";
   el("tsum").innerHTML="<div class='stat'>"+artImg("calendar")+"<b>"+days+"</b><span>学習した日</span></div><div class='stat'>"+artImg("clover")+"<b>"+S.totalOk+"</b><span>総正解</span></div><div class='stat'>"+artImg("cards")+"<b>"+Object.keys(S.cards).length+"</b><span>漢字カード</span></div>";
@@ -615,7 +615,7 @@ function renderHome(){
     var gi=-1; GRADES.forEach(function(gg,i){ if(gg.grade===g) gi=i; });
     if(gi>=0){
       d.className="grade-tab"+(g===curGrade?" on":"");
-      d.textContent=g+"年生";
+      d.innerHTML=(g===curGrade?artImg("leaf","grade-leaf"):"")+g+"年生";
       d.onclick=function(){ curG=gi; curGrade=g; S.grade=g; save(); rebuildGrade(); curUnit=0; renderHome(); };
     }else{
       d.className="grade-tab off";
@@ -626,7 +626,7 @@ function renderHome(){
   var ul=el("unit-list"); ul.innerHTML="";
   GRADES[curG].units.forEach(function(u,i){
     var c=document.createElement("div"); c.className="card unit-card";
-    var pct=Math.round(unitProgress(i)*100); c.innerHTML="<h3>たんげん"+(i+1)+"："+u.name+"</h3><div class='bar'><i style='width:"+pct+"%'></i></div><div class='unit-meta'><span>かんじ "+u.chars.length+"こ</span><span>"+pct+"%</span></div>";
+    var pct=Math.round(unitProgress(i)*100); c.innerHTML=artImg(pct>=100?"flower-pink":pct>=60?"plant4":pct>=25?"plant3":pct>0?"plant2":"plant1","unit-art")+"<h3>たんげん"+(i+1)+"："+u.name+"</h3><div class='bar'><i style='width:"+pct+"%'></i></div><div class='unit-meta'><span>かんじ "+u.chars.length+"こ</span><span>"+pct+"%</span></div>";
     c.onclick=function(){ curUnit=i; renderUnit(); show("scr-unit"); };
     ul.appendChild(c);
   });
@@ -1149,7 +1149,7 @@ function renderCards(){
     ALLK.forEach(function(k){
       var has=!!S.cards[k.k];
       var c=document.createElement("div"); c.className="kcard"+(has?"":" locked");
-      c.innerHTML=(has? "<div class='kj'>"+k.k+"</div>" : artImg("plant1","locked-art")+"<div class='kj'>？？？</div>")+"<div style='font-size:14px;font-weight:700'>"+(has? k.wr : "")+"</div>";
+      var stageArt=has?(ks(k.k).wm>=4?"flower-pink":"plant4"):(ks(k.k).wm>=2?"plant3":ks(k.k).wm>=1?"plant2":"plant1"); c.innerHTML=artImg(stageArt,"locked-art")+(has? "<div class='kj'>"+k.k+"</div>" : "<div class='kj'>？？？</div>")+"<div style='font-size:14px;font-weight:700'>"+(has? k.wr : "")+"</div>";
       g.appendChild(c);
     });
   }else{
